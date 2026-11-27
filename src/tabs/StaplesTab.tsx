@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Item, Section } from '../types';
 import { daysSince, ageLabel } from '../date';
 import Toggle from '../components/Toggle';
@@ -45,39 +46,33 @@ export default function StaplesTab({ sections, items, onToggleItem }: StaplesTab
   // 在庫あり: on && !low のみ
   const inStock = staples.filter((x) => x.on && !x.low);
 
-  const inStockBySection = sections.map((sec) => ({
-    section: sec,
-    items: inStock.filter((x) => x.sectionId === sec.id).sort((a, b) => a.createdAt - b.createdAt),
-  })).filter((g) => g.items.length > 0);
+  // 区分ごとにまとめる（区分の並び順に従う）
+  const groupBySection = (list: Item[], sort: (a: Item, b: Item) => number) =>
+    sections.map((sec) => ({
+      section: sec,
+      items: list.filter((x) => x.sectionId === sec.id).sort(sort),
+    })).filter((g) => g.items.length > 0);
 
-  const label: React.CSSProperties = {
-    fontSize: 11, color: 'var(--sub)', letterSpacing: '.16em',
-    padding: '16px 0 8px', display: 'block',
-  };
+  const neededBySection = groupBySection(needed, byName);
+  const inStockBySection = groupBySection(inStock, (a, b) => a.createdAt - b.createdAt);
 
   return (
     <div style={{ padding: '0 20px 16px' }}>
-      {/* 要購入グループ */}
-      <span style={label}>要購入</span>
-      {needed.length === 0 ? (
-        <p style={{ fontSize: 13, color: 'var(--sub)', padding: '8px 0 12px' }}>
-          切らしている定番はありません
-        </p>
-      ) : (
-        needed.map((it) => (
-          <StapleRow
-            key={it.id}
-            item={it}
-            section={sections.find((s) => s.id === it.sectionId)}
-            onToggle={onToggleItem}
-          />
-        ))
-      )}
+      <Group
+        id="needed" title="要購入" count={needed.length}
+        empty="切らしている定番はありません"
+      >
+        {neededBySection.map(({ section, items: secItems }) => (
+          <SubGroup key={section.id} name={section.name}>
+            {secItems.map((it) => (
+              <StapleRow key={it.id} item={it} section={section} onToggle={onToggleItem} />
+            ))}
+          </SubGroup>
+        ))}
+      </Group>
 
-      {/* そろそろ作るグループ（作り置き） */}
       {toCook.length > 0 && (
-        <>
-          <span style={{ ...label, marginTop: 8 }}>そろそろ作る</span>
+        <Group id="tocook" title="そろそろ作る" count={toCook.length} accent>
           {toCook.map((it) => (
             <StapleRow
               key={it.id}
@@ -86,30 +81,79 @@ export default function StaplesTab({ sections, items, onToggleItem }: StaplesTab
               onToggle={onToggleItem}
             />
           ))}
-        </>
+        </Group>
       )}
 
-      {/* 在庫ありグループ */}
-      <span style={{ ...label, marginTop: 8 }}>在庫あり</span>
-      {inStockBySection.length === 0 ? (
-        <p style={{ fontSize: 13, color: 'var(--sub)', padding: '8px 0' }}>
-          定番が登録されていません
-        </p>
-      ) : (
-        inStockBySection.map(({ section, items: secItems }) => (
-          <div key={section.id} style={{ marginBottom: 12 }}>
-            <div style={{
-              fontSize: 11.5, color: 'var(--sub)', letterSpacing: '.08em',
-              padding: '10px 0 4px', borderBottom: '1px solid var(--line)',
-            }}>
-              {section.name}
-            </div>
+      <Group
+        id="instock" title="在庫あり" count={inStock.length}
+        empty="定番が登録されていません" defaultOpen={false}
+      >
+        {inStockBySection.map(({ section, items: secItems }) => (
+          <SubGroup key={section.id} name={section.name}>
             {secItems.map((it) => (
               <StapleRow key={it.id} item={it} section={section} onToggle={onToggleItem} />
             ))}
-          </div>
-        ))
-      )}
+          </SubGroup>
+        ))}
+      </Group>
+    </div>
+  );
+}
+
+// 開閉状態は端末ごとに覚えておく（使えない環境では毎回初期値）
+function loadOpen(id: string, fallback: boolean): boolean {
+  try {
+    const v = localStorage.getItem(`staples-open-${id}`);
+    return v === null ? fallback : v === '1';
+  } catch { return fallback; }
+}
+function saveOpen(id: string, open: boolean) {
+  try { localStorage.setItem(`staples-open-${id}`, open ? '1' : '0'); } catch { /* noop */ }
+}
+
+function Group({ id, title, count, empty, accent = false, defaultOpen = true, children }: {
+  id: string; title: string; count: number; empty?: string;
+  accent?: boolean; defaultOpen?: boolean; children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(() => loadOpen(id, defaultOpen));
+  const toggle = () => { setOpen((v) => { saveOpen(id, !v); return !v; }); };
+  const color = accent ? 'var(--clay)' : 'var(--ink)';
+  return (
+    <section style={{ marginTop: 22 }}>
+      <button
+        onClick={toggle}
+        aria-expanded={open}
+        style={{
+          width: '100%', display: 'flex', alignItems: 'center', gap: 8,
+          background: 'none', border: 'none', cursor: 'pointer',
+          borderBottom: `1.5px solid ${color}`, padding: '10px 0 8px',
+          color, fontFamily: 'inherit', minHeight: 44, textAlign: 'left',
+        }}
+      >
+        <span style={{
+          fontSize: 10, color: 'var(--sub)', display: 'inline-block',
+          transform: open ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform .2s',
+        }}>▶</span>
+        <span style={{ fontSize: 16, letterSpacing: '.12em', flex: 1 }}>{title}</span>
+        <span style={{ fontSize: 12, color: 'var(--sub)' }}>{count}品</span>
+      </button>
+      {open && (count === 0 && empty
+        ? <p style={{ fontSize: 13, color: 'var(--sub)', padding: '12px 0' }}>{empty}</p>
+        : <div>{children}</div>)}
+    </section>
+  );
+}
+
+function SubGroup({ name, children }: { name: string; children: React.ReactNode }) {
+  return (
+    <div style={{ marginBottom: 4 }}>
+      <div style={{
+        fontSize: 11.5, color: 'var(--sub)', letterSpacing: '.08em',
+        padding: '12px 0 2px',
+      }}>
+        {name}
+      </div>
+      {children}
     </div>
   );
 }
