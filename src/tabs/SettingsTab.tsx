@@ -14,10 +14,13 @@ export default function SettingsTab({ settings, state, onUpdateSettings, onImpor
   const [showKey, setShowKey] = useState(false);
   const [profileDraft, setProfileDraft] = useState(settings.tasteProfile);
   const [profileSaved, setProfileSaved] = useState(false);
+  const [resetConfirm, setResetConfirm] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState('');
   const [importMsg, setImportMsg] = useState('');
   const [importConfirm, setImportConfirm] = useState(false);
+
+  const profileDirty = profileDraft !== settings.tasteProfile;
 
   const maskedKey = settings.apiKey
     ? '••••••••' + settings.apiKey.slice(-4)
@@ -34,12 +37,18 @@ export default function SettingsTab({ settings, state, onUpdateSettings, onImpor
   const saveProfile = () => {
     onUpdateSettings({ ...settings, tasteProfile: profileDraft });
     setProfileSaved(true);
+    setResetConfirm(false);
     setTimeout(() => setProfileSaved(false), 1500);
   };
 
+  // 初期値に戻すのは下書きのみ。保存するまで確定しない（タブ切替で破棄される）
   const resetProfile = () => {
+    if (!resetConfirm) {
+      setResetConfirm(true);
+      return;
+    }
     setProfileDraft(DEFAULT_TASTE_PROFILE);
-    onUpdateSettings({ ...settings, tasteProfile: DEFAULT_TASTE_PROFILE });
+    setResetConfirm(false);
   };
 
   const exportJSON = () => {
@@ -137,7 +146,7 @@ export default function SettingsTab({ settings, state, onUpdateSettings, onImpor
         <div style={labelStyle}>味覚プロファイル</div>
         <textarea
           value={profileDraft}
-          onChange={(e) => setProfileDraft(e.target.value)}
+          onChange={(e) => { setProfileDraft(e.target.value); setResetConfirm(false); }}
           rows={10}
           style={{
             width: '100%', background: '#fbfaf6', border: '1px solid var(--line)',
@@ -146,13 +155,31 @@ export default function SettingsTab({ settings, state, onUpdateSettings, onImpor
             fontFamily: 'inherit',
           }}
         />
-        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-          <button onClick={saveProfile} style={{ ...miniBtn, borderColor: profileSaved ? 'var(--sage)' : undefined, color: profileSaved ? 'var(--sage)' : undefined }}>
+        <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center' }}>
+          <button
+            onClick={saveProfile}
+            style={{
+              ...miniBtn,
+              ...(profileSaved
+                ? { borderColor: 'var(--sage)', color: 'var(--sage)' }
+                : profileDirty
+                  ? { background: 'var(--ink)', borderColor: 'var(--ink)', color: 'var(--bone)' }
+                  : {}),
+            }}
+          >
             {profileSaved ? '保存しました' : '保存'}
           </button>
-          <button onClick={resetProfile} style={{ ...miniBtn, color: 'var(--sub)' }}>
-            初期値に戻す
+          <button
+            onClick={resetProfile}
+            style={{ ...miniBtn, color: resetConfirm ? 'var(--warn)' : 'var(--sub)', borderColor: resetConfirm ? 'var(--warn)' : undefined }}
+          >
+            {resetConfirm ? 'もう一度押すと初期化' : '初期値に戻す'}
           </button>
+          {profileDirty && !profileSaved && (
+            <span style={{ fontSize: 12, color: 'var(--warn)', marginLeft: 'auto', flexShrink: 0 }}>
+              ● 未保存
+            </span>
+          )}
         </div>
       </section>
 

@@ -1,15 +1,44 @@
-import { useState, useEffect, useCallback } from 'react';
-import type { AppState, Section, TabId } from './types';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import type { AppState, Item, Section, TabId } from './types';
 import { loadState, saveState } from './db';
 import { today, newItem } from './defaults';
 import PantryTab from './tabs/PantryTab';
 import StaplesTab from './tabs/StaplesTab';
 import SettingsTab from './tabs/SettingsTab';
 
+type UndoAction =
+  | { type: 'toggle'; id: string; prevOn: boolean; prevLow: boolean; prevAddedAt: string }
+  | { type: 'remove'; item: Item };
+
 export default function App() {
   const [state, setState] = useState<AppState | null>(null);
   const [tab, setTab] = useState<TabId>('pantry');
   const [editMode, setEditMode] = useState(false);
+  const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const scheduleUndo = (action: UndoAction) => {
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setUndoAction(action);
+    undoTimerRef.current = setTimeout(() => setUndoAction(null), 5000);
+  };
+
+  const performUndo = () => {
+    if (!undoAction) return;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    if (undoAction.type === 'toggle') {
+      const { id, prevOn, prevLow, prevAddedAt } = undoAction;
+      update((s) => ({
+        ...s,
+        items: s.items.map((x) =>
+          x.id === id ? { ...x, on: prevOn, low: prevLow, addedAt: prevAddedAt } : x
+        ),
+      }));
+    } else {
+      update((s) => ({ ...s, items: [...s.items, undoAction.item] }));
+    }
+    setUndoAction(null);
+  };
 
   useEffect(() => {
     loadState().then(setState);
@@ -77,18 +106,36 @@ export default function App() {
     update((s) => ({ ...s, items: [...s.items, newItem(name.trim(), sectionId, staple)] }));
   };
 
-  const toggleItem = (id: string) =>
+  // 3段階サイクル: あり → 残りわずか → 切れた → あり
+  const toggleItem = (id: string) => {
+    const item = state.items.find((x) => x.id === id);
+    if (!item || !item.staple) return;
+
+    // 残りわずか→切れた のとき取り消しトーストを表示（誤タップ対策）
+    if (item.on && item.low) {
+      scheduleUndo({ type: 'toggle', id, prevOn: true, prevLow: true, prevAddedAt: item.addedAt });
+    } else {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      setUndoAction(null);
+    }
+
     update((s) => ({
       ...s,
-      items: s.items.map((x) =>
-        x.id === id
-          ? { ...x, on: !x.on, addedAt: !x.on ? today() : x.addedAt }
-          : x
-      ),
+      items: s.items.map((x) => {
+        if (x.id !== id) return x;
+        if (x.on && !x.low) return { ...x, low: true };            // あり→残りわずか
+        if (x.on && x.low)  return { ...x, on: false, low: false }; // 残りわずか→切れた
+        return { ...x, on: true, low: false, addedAt: today() };    // 切れた→あり
+      }),
     }));
+  };
 
-  const removeItem = (id: string) =>
+  const removeItem = (id: string) => {
+    const item = state.items.find((x) => x.id === id);
+    if (!item) return;
+    scheduleUndo({ type: 'remove', item });
     update((s) => ({ ...s, items: s.items.filter((x) => x.id !== id) }));
+  };
 
   const setAddedAt = (id: string, date: string) =>
     update((s) => ({ ...s, items: s.items.map((x) => x.id === id ? { ...x, addedAt: date } : x) }));
@@ -99,7 +146,7 @@ export default function App() {
       items: s.items.map((x) => {
         if (x.id !== id) return x;
         if (x.staple) return { ...x, staple: false };
-        return { ...x, staple: true, on: true, addedAt: today() };
+        return { ...x, staple: true, on: true, low: false };
       }),
     }));
 
@@ -205,6 +252,42 @@ export default function App() {
           />
         )}
       </div>
+
+      {/* アンドゥトースト */}
+      {undoAction && (
+        <div style={{
+          position: 'fixed', bottom: 'calc(var(--tab-h) + 12px)',
+          left: '50%', transform: 'translateX(-50%)',
+          background: 'var(--ink)', color: 'var(--bone)',
+          borderRadius: 4, padding: '10px 14px',
+          display: 'flex', alignItems: 'center', gap: 12,
+          fontSize: 13, zIndex: 50,
+          boxShadow: '0 2px 12px rgba(0,0,0,.25)',
+          whiteSpace: 'nowrap', minWidth: 280,
+        }}>
+          <button
+            onClick={() => { if (undoTimerRef.current) clearTimeout(undoTimerRef.current); setUndoAction(null); }}
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer',
+              color: 'rgba(255,255,255,.45)', fontSize: 16, padding: '0 2px',
+              lineHeight: 1, flexShrink: 0,
+            }}
+          >×</button>
+          <span style={{ flex: 1 }}>
+            {undoAction.type === 'toggle' ? '在庫切れにしました' : `「${undoAction.item.name}」を削除しました`}
+          </span>
+          <button
+            onClick={performUndo}
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer',
+              color: 'var(--clay)', fontSize: 13, fontWeight: 700, padding: '0 2px',
+              flexShrink: 0,
+            }}
+          >
+            元に戻す
+          </button>
+        </div>
+      )}
 
       {/* ボトムタブバー */}
       <nav style={{

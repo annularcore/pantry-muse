@@ -1,16 +1,18 @@
 interface ToggleProps {
   on: boolean;
+  low?: boolean;
   onClick: () => void;
 }
 
-export default function Toggle({ on, onClick }: ToggleProps) {
+export default function Toggle({ on, low = false, onClick }: ToggleProps) {
+  const bg = on ? (low ? 'var(--clay)' : 'var(--sage)') : 'var(--line)';
   return (
     <button
       onClick={onClick}
       aria-pressed={on}
       style={{
         width: 42, height: 26, borderRadius: 13, border: 'none', cursor: 'pointer',
-        padding: 3, background: on ? 'var(--sage)' : 'var(--line)',
+        padding: 3, background: bg,
         transition: 'background .25s ease', flexShrink: 0,
       }}
     >

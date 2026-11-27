@@ -17,6 +17,7 @@ function makeItem(name: string, sectionId: string, staple: boolean): Item {
     sectionId,
     staple,
     on: true,
+    low: false,
     addedAt: today(),
     createdAt: Date.now(),
   };
@@ -50,10 +51,7 @@ export const DEFAULT_MOODS: string[] = [
   'さっぱりしたい',
 ];
 
-export const DEFAULT_TASTE_PROFILE = `この人物の味覚プロファイル（提案時に参考にすること）:
-※設定タブで自分好みに書き換えてください。
-
-- 好みの味・料理スタイル: （例：あっさりした和食が好き、スパイス料理が得意）
+export const DEFAULT_TASTE_PROFILE = `- 好みの味・料理スタイル: （例：あっさりした和食が好き、スパイス料理が得意）
 - 苦手な食材・アレルギー・制限: （例：辛いものが苦手、乳製品は少なめに）
 - 食事のスタイル: （例：一人分、調理は15分以内がうれしい）
 

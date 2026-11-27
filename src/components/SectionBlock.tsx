@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Item, Section } from '../types';
+import { daysSince } from '../date';
 import ItemRow from './ItemRow';
 
 interface SectionBlockProps {
@@ -38,9 +39,7 @@ export default function SectionBlock({
   // 折り畳み時の警告判定
   const hasWarn = items.some((it) => {
     const present = it.staple ? it.on : true;
-    if (!present) return false;
-    const days = Math.floor((Date.now() - new Date(it.addedAt + 'T00:00:00').getTime()) / 86400000);
-    return days >= section.warnDays;
+    return present && daysSince(it.addedAt) >= section.warnDays;
   });
 
   const commitWarn = () => {
@@ -169,8 +168,8 @@ export default function SectionBlock({
           </button>
         )}
 
-        {/* セクション削除（空のときのみ） */}
-        {items.length === 0 && (
+        {/* セクション削除（編集モード中かつ空のときのみ） */}
+        {editMode && items.length === 0 && (
           <button
             onClick={(e) => { e.stopPropagation(); onRemoveSection(section.id); }}
             title="セクションを削除"

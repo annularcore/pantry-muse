@@ -11,6 +11,7 @@ export interface Item {
   sectionId: string;
   staple: boolean;
   on: boolean;
+  low: boolean;      // 残りわずか（on=trueのまま要購入リストに出す）
   addedAt: string;   // YYYY-MM-DD。購入日の代替として手動編集可
   createdAt: number; // Date.now()。ソート安定化用（編集不可）
 }

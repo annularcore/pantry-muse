@@ -22,7 +22,15 @@ const STATE_KEY = 'state-v1';
 
 export async function loadState(): Promise<AppState> {
   const rec = await db.appState.get(STATE_KEY);
-  if (rec) return JSON.parse(rec.value) as AppState;
+  if (rec) {
+    const s = JSON.parse(rec.value) as AppState;
+    // マイグレーション: low フィールドが無い既存アイテムに追加
+    s.items = s.items.map(item =>
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (item as any).low === undefined ? { ...item, low: false } : item
+    );
+    return s;
+  }
 
   const initial: AppState = {
     sections: DEFAULT_SECTIONS,

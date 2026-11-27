@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import type { Item, Section } from '../types';
 import { today } from '../defaults';
+import { daysSince, ageLabel } from '../date';
 import Toggle from './Toggle';
 
 interface ItemRowProps {
@@ -14,27 +15,13 @@ interface ItemRowProps {
   onRename: (id: string, name: string) => void;
 }
 
-function daysSince(dateStr: string): number {
-  const d = new Date(dateStr + 'T00:00:00');
-  return Math.floor((Date.now() - d.getTime()) / 86400000);
-}
-
-function ageLabel(days: number): string {
-  if (days <= 0) return '今日';
-  if (days < 30) return `${days}日前`;
-  if (days < 365) return `${Math.floor(days / 30)}ヶ月前`;
-  return `${Math.floor(days / 365)}年以上前`;
-}
-
 export default function ItemRow({ item, section, editMode, onToggle, onRemove, onSetAddedAt, onToggleKind, onRename }: ItemRowProps) {
   const [editingDate, setEditingDate] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(item.name);
 
-  // 編集モード終了時に名前編集も閉じる
-  useEffect(() => {
-    if (!editMode) setEditingName(false);
-  }, [editMode]);
+  // 名前編集UIは `editMode && editingName` の条件で表示するため、
+  // 編集モードを抜ければ自動的に閉じる（effectでの強制クローズは不要）
 
   const commitName = () => {
     const n = nameInput.trim();
@@ -133,8 +120,8 @@ export default function ItemRow({ item, section, editMode, onToggle, onRemove, o
         </button>
       )}
 
-      {/* 削除（編集モード時のみ） */}
-      {editMode && (
+      {/* 削除（臨時は常時・定番は編集モード時のみ） */}
+      {(editMode || !item.staple) && (
         <button
           onClick={() => onRemove(item.id)}
           title="削除"
@@ -151,7 +138,7 @@ export default function ItemRow({ item, section, editMode, onToggle, onRemove, o
 
       {/* トグル（定番のみ） */}
       {item.staple && (
-        <Toggle on={item.on} onClick={() => onToggle(item.id)} />
+        <Toggle on={item.on} low={item.low} onClick={() => onToggle(item.id)} />
       )}
     </div>
   );

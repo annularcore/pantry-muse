@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Item, Section, AppSettings, SuggestKind, TokenUsage } from '../types';
+import { daysSince } from '../date';
 import SectionBlock from '../components/SectionBlock';
 import RecipeResult from '../components/RecipeResult';
 
@@ -24,10 +25,6 @@ interface PantryTabProps {
   onMoveSection: (id: string, dir: 'up' | 'down') => void;
   onExpandAll: () => void;
   onCollapseAll: () => void;
-}
-
-function daysSince(dateStr: string): number {
-  return Math.floor((Date.now() - new Date(dateStr + 'T00:00:00').getTime()) / 86400000);
 }
 
 function isPresent(it: Item): boolean {
@@ -65,11 +62,19 @@ export default function PantryTab({
   const [promptText, setPromptText] = useState('');
   const [promptCopied, setPromptCopied] = useState(false);
   const [suggestMode, setSuggestMode] = useState<'api' | 'prompt'>('prompt');
+  const [warningOpen, setWarningOpen] = useState(false);
 
-  const expiringCount = items.filter((x) => {
-    const sec = sections.find((s) => s.id === x.sectionId);
-    return expiryRatio(x, sec) >= 1;
-  }).length;
+  const expiringItems = items
+    .filter((x) => {
+      const sec = sections.find((s) => s.id === x.sectionId);
+      return expiryRatio(x, sec) >= 1;
+    })
+    .map((x) => {
+      const sec = sections.find((s) => s.id === x.sectionId);
+      return { ...x, ratio: expiryRatio(x, sec), sectionName: sec?.name ?? '' };
+    })
+    .sort((a, b) => b.ratio - a.ratio);
+  const expiringCount = expiringItems.length;
 
   const toggleMood = (m: string) =>
     setMoods((p) => p.includes(m) ? p.filter((x) => x !== m) : [...p, m]);
@@ -87,8 +92,19 @@ export default function PantryTab({
   };
 
   const buildPrompt = (kind: SuggestKind): string => {
-    const available = items.filter(isPresent).map((x) => x.name);
     const allMoods = [...moods, moodFreeText.trim()].filter(Boolean);
+
+    // 在庫をセクション別に整形（空セクションは省く）
+    const inventoryBlock = sections
+      .map((sec) => {
+        const names = items
+          .filter((x) => x.sectionId === sec.id && isPresent(x))
+          .map((x) => x.name);
+        return names.length ? `【${sec.name}】${names.join('、')}` : null;
+      })
+      .filter(Boolean)
+      .join('\n') || '（在庫なし）';
+
     let extra = '';
     if (kind === 'soon') {
       const priorityItems = items
@@ -99,12 +115,15 @@ export default function PantryTab({
         .slice(0, 6)
         .map((x) => x.name);
       extra = priorityItems.length
-        ? `\n\n特に優先して使い切るべき食材（追加から時間が経っている）: ${priorityItems.join('、')}\nこれらを主役に据えた提案にすること。`
+        ? `\n\n特に優先して使い切るべき食材（追加から時間が経っている）: ${priorityItems.join('、')}\nこれらを取り入れた提案にすること。`
         : '\n\n（今のところ緊急に使うべき食材はありません。在庫から自由に提案してください。）';
     }
-    return `${settings.tasteProfile}
+    return `この人物の味覚プロファイル（提案時に参考にすること）:
+${settings.tasteProfile}
 
-今ある食材・調味料: ${available.join('、') || '（なし）'}
+今ある食材・在庫（カテゴリ別）:
+${inventoryBlock}
+
 今の気分・状態: ${allMoods.join('、') || '（特になし）'}${extra}
 
 上記の在庫のみを使って、この人物が「これなら食べられる」と感じる一品を1つ提案してください。
@@ -114,7 +133,11 @@ export default function PantryTab({
 【材料】箇条書き
 【手順】番号付き、各手順に実働時間の目安
 【料理のアピールポイント】この料理の最大の魅力を1〜2文で
-余計な前置きは不要。`;
+余計な前置きは不要。
+
+【厳守事項】
+- 在庫にない食材は使わないこと。ただし水・湯・氷、および加熱（火・電子レンジ等）は在庫になくても自由に使ってよい。
+- 冒頭の味覚プロファイルにある「嫌うもの」「避けるべきもの」は必ず守ること。`;
   };
 
   const showPrompt = (kind: SuggestKind) => {
@@ -189,12 +212,45 @@ export default function PantryTab({
       {/* 警告バナー */}
       {expiringCount > 0 && (
         <div style={{
-          margin: '0 20px 0', padding: '10px 14px',
-          border: '1px solid var(--warn)', borderRadius: 2,
-          color: 'var(--warn)', fontSize: 13,
+          margin: '0 20px', border: '1px solid var(--warn)', borderRadius: 2,
           background: 'rgba(168,85,63,.05)',
         }}>
-          ⚠ そろそろ使った方がよい食材が {expiringCount} 品あります
+          <button
+            onClick={() => setWarningOpen((v) => !v)}
+            style={{
+              width: '100%', background: 'none', border: 'none', cursor: 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              padding: '10px 14px', color: 'var(--warn)', fontSize: 13, textAlign: 'left',
+            }}
+          >
+            <span>⚠ そろそろ使った方がよい食材</span>
+            <span style={{
+              flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, marginLeft: 8,
+            }}>
+              <span>{expiringCount}品</span>
+              <span style={{
+                fontSize: 10,
+                transform: warningOpen ? 'rotate(90deg)' : 'rotate(0deg)',
+                transition: 'transform .2s',
+              }}>▶</span>
+            </span>
+          </button>
+          {warningOpen && (
+            <div style={{ borderTop: '1px solid rgba(168,85,63,.2)', padding: '4px 0 8px' }}>
+              {expiringItems.map((it) => (
+                <div key={it.id} style={{
+                  display: 'flex', alignItems: 'center', gap: 8,
+                  padding: '6px 14px', fontSize: 13, color: 'var(--ink)',
+                }}>
+                  <span style={{ flex: 1 }}>{it.name}</span>
+                  <span style={{ fontSize: 11, color: 'var(--sub)', flexShrink: 0 }}>{it.sectionName}</span>
+                  <span style={{ fontSize: 11, color: 'var(--warn)', flexShrink: 0, fontWeight: 600 }}>
+                    {daysSince(it.addedAt)}日前
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -239,26 +295,28 @@ export default function PantryTab({
           );
         })}
 
-        {/* 新規セクション追加 */}
-        <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
-          <input
-            value={newSection}
-            onChange={(e) => setNewSection(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { onAddSection(newSection.trim()); setNewSection(''); } }}
-            placeholder="セクションを追加"
-            style={{
-              flex: 1, background: 'transparent', border: 'none',
-              borderBottom: '1px solid var(--line)', padding: '8px 2px',
-              fontSize: 14, color: 'var(--ink)', outline: 'none', minHeight: 44,
-            }}
-          />
-          <button
-            onClick={() => { onAddSection(newSection.trim()); setNewSection(''); }}
-            style={miniBtn}
-          >
-            + 追加
-          </button>
-        </div>
+        {/* 新規セクション追加（編集モード限定） */}
+        {editMode && (
+          <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
+            <input
+              value={newSection}
+              onChange={(e) => setNewSection(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { onAddSection(newSection.trim()); setNewSection(''); } }}
+              placeholder="セクションを追加"
+              style={{
+                flex: 1, background: 'transparent', border: 'none',
+                borderBottom: '1px solid var(--line)', padding: '8px 2px',
+                fontSize: 14, color: 'var(--ink)', outline: 'none', minHeight: 44,
+              }}
+            />
+            <button
+              onClick={() => { onAddSection(newSection.trim()); setNewSection(''); }}
+              style={miniBtn}
+            >
+              + 追加
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 気分・状態セクション */}

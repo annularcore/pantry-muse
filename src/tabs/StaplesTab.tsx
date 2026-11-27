@@ -1,21 +1,11 @@
 import type { Item, Section } from '../types';
+import { daysSince, ageLabel } from '../date';
 import Toggle from '../components/Toggle';
 
 interface StaplesTabProps {
   sections: Section[];
   items: Item[];
   onToggleItem: (id: string) => void;
-}
-
-function daysSince(dateStr: string): number {
-  return Math.floor((Date.now() - new Date(dateStr + 'T00:00:00').getTime()) / 86400000);
-}
-
-function ageLabel(days: number): string {
-  if (days <= 0) return '今日';
-  if (days < 30) return `${days}日前`;
-  if (days < 365) return `${Math.floor(days / 30)}ヶ月前`;
-  return `${Math.floor(days / 365)}年以上前`;
 }
 
 function StapleRow({ item, section, onToggle }: { item: Item; section: Section | undefined; onToggle: (id: string) => void }) {
@@ -34,17 +24,21 @@ function StapleRow({ item, section, onToggle }: { item: Item; section: Section |
         fontSize: 11.5, color: warn ? 'var(--warn)' : 'var(--sub)',
         fontWeight: warn ? 600 : 400, flexShrink: 0,
       }}>
-        {item.on ? `${warn ? '⚠ ' : ''}${ageLabel(days)}` : '—'}
+        {item.on
+          ? `${warn ? '⚠ ' : ''}${ageLabel(days)}${item.low ? ' · 残りわずか' : ''}`
+          : '—'}
       </span>
-      <Toggle on={item.on} onClick={() => onToggle(item.id)} />
+      <Toggle on={item.on} low={item.low} onClick={() => onToggle(item.id)} />
     </div>
   );
 }
 
 export default function StaplesTab({ sections, items, onToggleItem }: StaplesTabProps) {
   const staples = items.filter((x) => x.staple);
-  const needed  = staples.filter((x) => !x.on).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
-  const inStock = staples.filter((x) => x.on);
+  // 切れた(!on) または 残りわずか(on && low) → 要購入
+  const needed  = staples.filter((x) => !x.on || x.low).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+  // 在庫あり: on && !low のみ
+  const inStock = staples.filter((x) => x.on && !x.low);
 
   const inStockBySection = sections.map((sec) => ({
     section: sec,
