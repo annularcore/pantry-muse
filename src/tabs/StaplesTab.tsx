@@ -73,6 +73,7 @@ export default function StaplesTab({ sections, items, onToggleItem }: StaplesTab
 
       {toCook.length > 0 && (
         <Group id="tocook" title="そろそろ作る" count={toCook.length} accent>
+          <div style={{ paddingLeft: INDENT }}>
           {toCook.map((it) => (
             <StapleRow
               key={it.id}
@@ -81,6 +82,7 @@ export default function StaplesTab({ sections, items, onToggleItem }: StaplesTab
               onToggle={onToggleItem}
             />
           ))}
+          </div>
         </Group>
       )}
 
@@ -99,6 +101,9 @@ export default function StaplesTab({ sections, items, onToggleItem }: StaplesTab
     </div>
   );
 }
+
+// 区分名の下の品目を一段下げる幅
+const INDENT = 14;
 
 // 開閉状態は端末ごとに覚えておく（使えない環境では毎回初期値）
 function loadOpen(id: string, fallback: boolean): boolean {
@@ -153,7 +158,7 @@ function SubGroup({ name, children }: { name: string; children: React.ReactNode 
       }}>
         {name}
       </div>
-      {children}
+      <div style={{ paddingLeft: INDENT }}>{children}</div>
     </div>
   );
 }
