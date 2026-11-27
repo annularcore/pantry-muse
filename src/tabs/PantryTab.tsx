@@ -65,6 +65,44 @@ export default function PantryTab({
   const [promptCopied, setPromptCopied] = useState(false);
   const [suggestMode, setSuggestMode] = useState<'api' | 'prompt'>('prompt');
   const [warningOpen, setWarningOpen] = useState(false);
+  const [stockCopied, setStockCopied] = useState(false);
+
+  // 在庫だけをテキストで書き出す（切らしている定番は含めない）
+  const buildInventoryText = (): string => {
+    const lines = sections
+      .map((sec) => {
+        const names = sortItems(items.filter((x) => x.sectionId === sec.id && isPresent(x)))
+          .map((x) => (x.staple && x.low ? `${x.name}（残りわずか）` : x.name));
+        return names.length ? `【${sec.name}】${names.join('、')}` : null;
+      })
+      .filter(Boolean);
+    const d = new Date();
+    const date = `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+    return `在庫一覧（${date}時点）\n` + (lines.join('\n') || '（在庫なし）');
+  };
+
+  const copyInventory = async () => {
+    const text = buildInventoryText();
+    let ok: boolean;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      // クリップボードAPIが使えない環境向けの予備手段
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      document.body.removeChild(ta);
+    }
+    if (ok) {
+      setStockCopied(true);
+      setTimeout(() => setStockCopied(false), 2000);
+    }
+  };
 
   const expiringItems = items
     .filter((x) => {
@@ -267,6 +305,12 @@ ${inventoryBlock}
           borderBottom: '1px solid var(--line)',
         }}>
           <span style={{ fontSize: 11, color: 'var(--sub)', letterSpacing: '.16em', flex: 1 }}>在庫</span>
+          <button
+            onClick={copyInventory}
+            style={{ ...subtleBtn, color: stockCopied ? 'var(--sage)' : subtleBtn.color }}
+          >
+            {stockCopied ? 'コピーしました' : '在庫をコピー'}
+          </button>
           <button onClick={onExpandAll} style={subtleBtn}>全展開</button>
           <button onClick={onCollapseAll} style={subtleBtn}>全折畳</button>
         </div>
