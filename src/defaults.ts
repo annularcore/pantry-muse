@@ -20,12 +20,16 @@ function makeItem(name: string, sectionId: string, staple: boolean): Item {
     on: true,
     low: false,
     addedAt: today(),
+    lots: [today()],
     createdAt: Date.now(),
   };
 }
 
 export function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  // 端末の現地時刻の日付（toISOString は UTC なので、日本では朝9時前に前日になってしまう）
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
 export const DEFAULT_ITEMS: Item[] = [

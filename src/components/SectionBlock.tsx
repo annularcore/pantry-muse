@@ -21,6 +21,8 @@ interface SectionBlockProps {
   onRenameItem: (id: string, name: string) => void;
   allSections: Section[];
   onMoveItem: (id: string, sectionId: string) => void;
+  onBuyMore: (id: string) => void;
+  onUseOne: (id: string) => void;
   onToggleSectionKind: (id: string) => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
@@ -31,7 +33,7 @@ export default function SectionBlock({
   editMode, isFirst, isLast,
   onToggleCollapse, onUpdateWarnDays, onRemoveSection,
   onAddItem, onToggleItem, onRemoveItem, onSetAddedAt, onToggleKind,
-  onRenameSection, onRenameItem, allSections, onMoveItem, onToggleSectionKind, onMoveUp, onMoveDown,
+  onRenameSection, onRenameItem, allSections, onMoveItem, onBuyMore, onUseOne, onToggleSectionKind, onMoveUp, onMoveDown,
 }: SectionBlockProps) {
   const [draftName, setDraftName] = useState('');
   const [editingWarn, setEditingWarn] = useState(false);
@@ -225,6 +227,8 @@ export default function SectionBlock({
               onRename={onRenameItem}
               allSections={allSections}
               onMove={onMoveItem}
+              onBuyMore={onBuyMore}
+              onUseOne={onUseOne}
             />
           ))}
           {/* 追加入力 */}

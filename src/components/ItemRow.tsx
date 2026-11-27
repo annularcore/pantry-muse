@@ -3,6 +3,7 @@ import type { Item, Section } from '../types';
 import { today } from '../defaults';
 import { daysSince, ageLabel } from '../date';
 import Toggle from './Toggle';
+import LotButtons, { LotBadge } from './LotButtons';
 
 interface ItemRowProps {
   item: Item;
@@ -15,9 +16,11 @@ interface ItemRowProps {
   onRename: (id: string, name: string) => void;
   allSections: Section[];
   onMove: (id: string, sectionId: string) => void;
+  onBuyMore: (id: string) => void;
+  onUseOne: (id: string) => void;
 }
 
-export default function ItemRow({ item, section, editMode, onToggle, onRemove, onSetAddedAt, onToggleKind, onRename, allSections, onMove }: ItemRowProps) {
+export default function ItemRow({ item, section, editMode, onToggle, onRemove, onSetAddedAt, onToggleKind, onRename, allSections, onMove, onBuyMore, onUseOne }: ItemRowProps) {
   const [editingDate, setEditingDate] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(item.name);
@@ -71,6 +74,7 @@ export default function ItemRow({ item, section, editMode, onToggle, onRemove, o
           onClick={editMode ? () => { setEditingName(true); setNameInput(item.name); } : undefined}
         >
           {item.name}
+          <LotBadge item={item} />
         </span>
       )}
 
@@ -126,6 +130,9 @@ export default function ItemRow({ item, section, editMode, onToggle, onRemove, o
           {present ? `${warn ? '⚠ ' : ''}${ageLabel(days)}` : '—'}
         </button>
       )}
+
+      {/* 使い切り／買い足し（通常モードのみ） */}
+      {!editMode && <LotButtons item={item} onBuyMore={onBuyMore} onUseOne={onUseOne} />}
 
       {/* 定⇄臨（編集モード時のみ） */}
       {editMode && (

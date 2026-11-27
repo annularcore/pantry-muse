@@ -4,7 +4,7 @@
 import type { AppState, Item, Section } from './types';
 import { DEFAULT_MOODS, DEFAULT_TASTE_PROFILE } from './defaults';
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 type Loose = Record<string, unknown>;
 
@@ -19,14 +19,22 @@ function normalizeSection(raw: Loose): Section {
 }
 
 function normalizeItem(raw: Loose): Item {
+  const addedAt = typeof raw.addedAt === 'string' ? raw.addedAt : new Date().toISOString().slice(0, 10);
+  const staple = Boolean(raw.staple);
+  const on = raw.on === undefined ? true : Boolean(raw.on);
+  // v3 以前のデータには lots がないので、今ある品目は登録日のロットを1つ持つ形にする
+  const lots = Array.isArray(raw.lots)
+    ? raw.lots.filter((d): d is string => typeof d === 'string').sort()
+    : (staple && !on ? [] : [addedAt]);
   return {
     id: String(raw.id),
     name: String(raw.name ?? ''),
     sectionId: String(raw.sectionId ?? ''),
-    staple: Boolean(raw.staple),
-    on: raw.on === undefined ? true : Boolean(raw.on),
+    staple,
+    on,
     low: Boolean(raw.low),
-    addedAt: typeof raw.addedAt === 'string' ? raw.addedAt : new Date().toISOString().slice(0, 10),
+    addedAt,
+    lots,
     createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : Date.now(),
   };
 }
@@ -34,6 +42,7 @@ function normalizeItem(raw: Loose): Item {
 /**
  * 任意バージョンの状態を最新形式へ変換する。
  * - v1（schemaVersion なし）: low / kind を補い、作り置き区分がなければ1つ追加する
+ * - v2: 品目に lots（買った日ごとの在庫）を補う
  * apiKey は呼び出し側の値を優先するため fallbackApiKey で受け取る。
  */
 export function migrateState(raw: Loose, fallbackApiKey = ''): AppState {

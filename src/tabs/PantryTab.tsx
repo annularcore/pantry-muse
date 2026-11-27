@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Item, Section, AppSettings, SuggestKind, TokenUsage } from '../types';
 import { daysSince } from '../date';
 import SectionBlock from '../components/SectionBlock';
+import { lotCount } from '../lots';
 import RecipeResult from '../components/RecipeResult';
 
 interface PantryTabProps {
@@ -21,6 +22,8 @@ interface PantryTabProps {
   onToggleKind: (id: string) => void;
   onRenameItem: (id: string, name: string) => void;
   onMoveItem: (id: string, sectionId: string) => void;
+  onBuyMore: (id: string) => void;
+  onUseOne: (id: string) => void;
   onToggleSectionKind: (id: string) => void;
   onUpdateMoodOptions: (opts: string[]) => void;
   onRenameSection: (id: string, name: string) => void;
@@ -49,7 +52,7 @@ export default function PantryTab({
   sections, items, moodOptions, settings, editMode,
   onToggleCollapse, onUpdateWarnDays, onRemoveSection, onAddSection,
   onAddItem, onToggleItem, onRemoveItem, onSetAddedAt, onToggleKind,
-  onRenameItem, onMoveItem, onToggleSectionKind, onUpdateMoodOptions, onRenameSection, onMoveSection,
+  onRenameItem, onBuyMore, onUseOne, onMoveItem, onToggleSectionKind, onUpdateMoodOptions, onRenameSection, onMoveSection,
   onExpandAll, onCollapseAll,
 }: PantryTabProps) {
   const [moods, setMoods] = useState<string[]>([]);
@@ -72,7 +75,11 @@ export default function PantryTab({
     const lines = sections
       .map((sec) => {
         const names = sortItems(items.filter((x) => x.sectionId === sec.id && isPresent(x)))
-          .map((x) => (x.staple && x.low ? `${x.name}（残りわずか）` : x.name));
+          .map((x) => {
+            const n = lotCount(x);
+            const count = n > 1 ? `×${n}` : '';
+            return x.staple && x.low ? `${x.name}${count}（残りわずか）` : `${x.name}${count}`;
+          });
         return names.length ? `【${sec.name}】${names.join('、')}` : null;
       })
       .filter(Boolean);
@@ -337,6 +344,8 @@ ${inventoryBlock}
               onRenameItem={onRenameItem}
               allSections={sections}
               onMoveItem={onMoveItem}
+              onBuyMore={onBuyMore}
+              onUseOne={onUseOne}
               onToggleSectionKind={onToggleSectionKind}
               onMoveUp={() => onMoveSection(sec.id, 'up')}
               onMoveDown={() => onMoveSection(sec.id, 'down')}

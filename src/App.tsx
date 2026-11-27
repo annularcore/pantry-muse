@@ -2,12 +2,13 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import type { AppState, Item, Section, TabId } from './types';
 import { loadState, saveState } from './db';
 import { today, newItem } from './defaults';
+import { addLot, consumeLot, setOldestLotDate } from './lots';
 import PantryTab from './tabs/PantryTab';
 import StaplesTab from './tabs/StaplesTab';
 import SettingsTab from './tabs/SettingsTab';
 
 type UndoAction =
-  | { type: 'toggle'; id: string; prevOn: boolean; prevLow: boolean; prevAddedAt: string }
+  | { type: 'restore'; item: Item; message: string } // 変更前の品目をそのまま戻す
   | { type: 'remove'; item: Item };
 
 export default function App() {
@@ -26,14 +27,9 @@ export default function App() {
   const performUndo = () => {
     if (!undoAction) return;
     if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    if (undoAction.type === 'toggle') {
-      const { id, prevOn, prevLow, prevAddedAt } = undoAction;
-      update((s) => ({
-        ...s,
-        items: s.items.map((x) =>
-          x.id === id ? { ...x, on: prevOn, low: prevLow, addedAt: prevAddedAt } : x
-        ),
-      }));
+    if (undoAction.type === 'restore') {
+      const prev = undoAction.item;
+      update((s) => ({ ...s, items: s.items.map((x) => (x.id === prev.id ? prev : x)) }));
     } else {
       update((s) => ({ ...s, items: [...s.items, undoAction.item] }));
     }
@@ -119,7 +115,7 @@ export default function App() {
 
     // 残りわずか→切れた のとき取り消しトーストを表示（誤タップ対策）
     if (item.on && item.low) {
-      scheduleUndo({ type: 'toggle', id, prevOn: true, prevLow: true, prevAddedAt: item.addedAt });
+      scheduleUndo({ type: 'restore', item, message: '在庫切れにしました' });
     } else {
       if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
       setUndoAction(null);
@@ -130,8 +126,8 @@ export default function App() {
       items: s.items.map((x) => {
         if (x.id !== id) return x;
         if (x.on && !x.low) return { ...x, low: true };            // あり→残りわずか
-        if (x.on && x.low)  return { ...x, on: false, low: false }; // 残りわずか→切れた
-        return { ...x, on: true, low: false, addedAt: today() };    // 切れた→あり
+        if (x.on && x.low)  return { ...x, on: false, low: false, lots: [] }; // 残りわずか→切れた
+        return { ...x, on: true, low: false, addedAt: today(), lots: [today()] }; // 切れた→あり
       }),
     }));
   };
@@ -144,7 +140,25 @@ export default function App() {
   };
 
   const setAddedAt = (id: string, date: string) =>
-    update((s) => ({ ...s, items: s.items.map((x) => x.id === id ? { ...x, addedAt: date } : x) }));
+    update((s) => ({ ...s, items: s.items.map((x) => x.id === id ? setOldestLotDate(x, date) : x) }));
+
+  // 買い足し：購入日つきの在庫を1つ足す
+  const buyMore = (id: string) =>
+    update((s) => ({ ...s, items: s.items.map((x) => x.id === id ? addLot(x) : x) }));
+
+  // 1つ使い切った：一番古い在庫を消す
+  const useOne = (id: string) => {
+    const item = state.items.find((x) => x.id === id);
+    if (!item) return;
+    const next = consumeLot(item);
+    if (next === null) {
+      scheduleUndo({ type: 'remove', item });
+      update((s) => ({ ...s, items: s.items.filter((x) => x.id !== id) }));
+      return;
+    }
+    scheduleUndo({ type: 'restore', item, message: `「${item.name}」を1つ使い切りました` });
+    update((s) => ({ ...s, items: s.items.map((x) => x.id === id ? next : x) }));
+  };
 
   const toggleKind = (id: string) =>
     update((s) => ({
@@ -152,7 +166,7 @@ export default function App() {
       items: s.items.map((x) => {
         if (x.id !== id) return x;
         if (x.staple) return { ...x, staple: false };
-        return { ...x, staple: true, on: true, low: false };
+        return { ...x, staple: true, on: true, low: false, lots: x.lots.length ? x.lots : [today()] };
       }),
     }));
 
@@ -238,6 +252,8 @@ export default function App() {
             onSetAddedAt={setAddedAt}
             onToggleKind={toggleKind}
             onRenameItem={renameItem}
+            onBuyMore={buyMore}
+            onUseOne={useOne}
             onMoveItem={moveItem}
             onToggleSectionKind={toggleSectionKind}
             onUpdateMoodOptions={updateMoodOptions}
@@ -252,6 +268,8 @@ export default function App() {
             sections={state.sections}
             items={state.items}
             onToggleItem={toggleItem}
+            onBuyMore={buyMore}
+            onUseOne={useOne}
           />
         )}
         {tab === 'settings' && (
@@ -285,7 +303,7 @@ export default function App() {
             }}
           >×</button>
           <span style={{ flex: 1 }}>
-            {undoAction.type === 'toggle' ? '在庫切れにしました' : `「${undoAction.item.name}」を削除しました`}
+            {undoAction.type === 'restore' ? undoAction.message : `「${undoAction.item.name}」を削除しました`}
           </span>
           <button
             onClick={performUndo}
