@@ -3,7 +3,10 @@ export interface Section {
   name: string;
   warnDays: number;
   collapsed: boolean;
+  kind: SectionKind; // 'prep' = 作り置き。減っても買い物リストではなく「そろそろ作る」に出す
 }
+
+export type SectionKind = 'stock' | 'prep';
 
 export interface Item {
   id: string;
@@ -22,6 +25,7 @@ export interface AppSettings {
 }
 
 export interface AppState {
+  schemaVersion: number;
   sections: Section[];
   items: Item[];
   moodOptions: string[];

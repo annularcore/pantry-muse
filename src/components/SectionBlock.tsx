@@ -19,6 +19,9 @@ interface SectionBlockProps {
   onToggleKind: (id: string) => void;
   onRenameSection: (id: string, name: string) => void;
   onRenameItem: (id: string, name: string) => void;
+  allSections: Section[];
+  onMoveItem: (id: string, sectionId: string) => void;
+  onToggleSectionKind: (id: string) => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
 }
@@ -28,7 +31,7 @@ export default function SectionBlock({
   editMode, isFirst, isLast,
   onToggleCollapse, onUpdateWarnDays, onRemoveSection,
   onAddItem, onToggleItem, onRemoveItem, onSetAddedAt, onToggleKind,
-  onRenameSection, onRenameItem, onMoveUp, onMoveDown,
+  onRenameSection, onRenameItem, allSections, onMoveItem, onToggleSectionKind, onMoveUp, onMoveDown,
 }: SectionBlockProps) {
   const [draftName, setDraftName] = useState('');
   const [editingWarn, setEditingWarn] = useState(false);
@@ -128,6 +131,26 @@ export default function SectionBlock({
           </span>
         )}
 
+        {editMode ? (
+          <button
+            onClick={(e) => { e.stopPropagation(); onToggleSectionKind(section.id); }}
+            title={section.kind === 'prep' ? '通常の区分に戻す' : '作り置きの区分にする'}
+            style={{
+              background: 'none', cursor: 'pointer', flexShrink: 0,
+              border: `1px solid ${section.kind === 'prep' ? 'var(--clay)' : 'var(--line)'}`,
+              color: section.kind === 'prep' ? 'var(--clay)' : 'var(--sub)',
+              borderRadius: 2, fontSize: 10.5, padding: '2px 6px',
+            }}
+          >
+            作り置き
+          </button>
+        ) : section.kind === 'prep' && (
+          <span style={{
+            fontSize: 10.5, color: 'var(--clay)', flexShrink: 0,
+            border: '1px solid var(--clay)', borderRadius: 2, padding: '1px 5px',
+          }}>作り置き</span>
+        )}
+
         <span style={{ fontSize: 11, color: 'var(--sub)', flexShrink: 0 }}>
           {items.length}品
         </span>
@@ -200,6 +223,8 @@ export default function SectionBlock({
               onSetAddedAt={onSetAddedAt}
               onToggleKind={onToggleKind}
               onRename={onRenameItem}
+              allSections={allSections}
+              onMove={onMoveItem}
             />
           ))}
           {/* 追加入力 */}

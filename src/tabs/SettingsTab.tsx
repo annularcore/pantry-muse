@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { AppSettings, AppState } from '../types';
 import { DEFAULT_TASTE_PROFILE } from '../defaults';
+import { migrateState } from '../migrate';
 
 interface SettingsTabProps {
   settings: AppSettings;
@@ -53,6 +54,7 @@ export default function SettingsTab({ settings, state, onUpdateSettings, onImpor
 
   const exportJSON = () => {
     const payload = {
+      schemaVersion: state.schemaVersion,
       sections: state.sections,
       items: state.items,
       moodOptions: state.moodOptions,
@@ -82,16 +84,14 @@ export default function SettingsTab({ settings, state, onUpdateSettings, onImpor
       setImportMsg('現在の在庫データに上書きされます。もう一度「読み込む」を押すと実行します。');
       return;
     }
-    const newSettings: AppSettings = {
-      apiKey: settings.apiKey, // APIキーはインポートで上書きしない
-      tasteProfile: (d as { settings?: { tasteProfile?: string } }).settings?.tasteProfile ?? settings.tasteProfile,
-    };
-    onImport({
-      sections: d.sections!,
-      items: d.items!,
-      moodOptions: d.moodOptions ?? state.moodOptions,
-      settings: newSettings,
-    });
+    // 古い形式のバックアップも最新形式に変換して読み込む（APIキーは上書きしない）
+    const migrated = migrateState(d as Record<string, unknown>, settings.apiKey);
+    migrated.settings.apiKey = settings.apiKey;
+    if (!(d as { moodOptions?: unknown }).moodOptions) migrated.moodOptions = state.moodOptions;
+    if (!(d as { settings?: { tasteProfile?: string } }).settings?.tasteProfile) {
+      migrated.settings.tasteProfile = settings.tasteProfile;
+    }
+    onImport(migrated);
     setImportOpen(false);
     setImportText('');
     setImportMsg('');

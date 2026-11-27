@@ -73,7 +73,7 @@ export default function App() {
 
   const addSection = (name: string) => {
     if (!name) return;
-    const sec: Section = { id: 'sec-' + Date.now(), name, warnDays: 30, collapsed: false };
+    const sec: Section = { id: 'sec-' + Date.now(), name, warnDays: 30, collapsed: false, kind: 'stock' };
     update((s) => ({ ...s, sections: [...s.sections, sec] }));
   };
 
@@ -93,6 +93,12 @@ export default function App() {
       return { ...s, sections: next };
     });
   };
+
+  const toggleSectionKind = (id: string) =>
+    update((s) => ({
+      ...s,
+      sections: s.sections.map((x) => x.id === id ? { ...x, kind: x.kind === 'prep' ? 'stock' : 'prep' } : x),
+    }));
 
   const expandAll = () =>
     update((s) => ({ ...s, sections: s.sections.map((x) => ({ ...x, collapsed: false })) }));
@@ -149,6 +155,9 @@ export default function App() {
         return { ...x, staple: true, on: true, low: false };
       }),
     }));
+
+  const moveItem = (id: string, sectionId: string) =>
+    update((s) => ({ ...s, items: s.items.map((x) => x.id === id ? { ...x, sectionId } : x) }));
 
   const renameItem = (id: string, name: string) => {
     if (!name.trim()) return;
@@ -229,6 +238,8 @@ export default function App() {
             onSetAddedAt={setAddedAt}
             onToggleKind={toggleKind}
             onRenameItem={renameItem}
+            onMoveItem={moveItem}
+            onToggleSectionKind={toggleSectionKind}
             onUpdateMoodOptions={updateMoodOptions}
             onRenameSection={renameSection}
             onMoveSection={moveSection}

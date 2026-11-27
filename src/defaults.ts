@@ -1,13 +1,14 @@
 import type { Section, Item } from './types';
 
 export const DEFAULT_SECTIONS: Section[] = [
-  { id: 'sec-grain',   name: '主食・穀物',     warnDays: 60,  collapsed: false },
-  { id: 'sec-protein', name: 'タンパク質',      warnDays: 4,   collapsed: false },
-  { id: 'sec-fresh',   name: '野菜・生鮮',      warnDays: 5,   collapsed: false },
-  { id: 'sec-frozen',  name: '冷凍',           warnDays: 120, collapsed: false },
-  { id: 'sec-season',  name: '調味料・スパイス', warnDays: 365, collapsed: true  },
-  { id: 'sec-treat',   name: '嗜好品',          warnDays: 90,  collapsed: true  },
-  { id: 'sec-other',   name: 'その他',          warnDays: 30,  collapsed: true  },
+  { id: 'sec-grain',   name: '主食・穀物',     warnDays: 60,  collapsed: false, kind: 'stock' },
+  { id: 'sec-protein', name: 'タンパク質',      warnDays: 4,   collapsed: false, kind: 'stock' },
+  { id: 'sec-fresh',   name: '野菜・生鮮',      warnDays: 5,   collapsed: false, kind: 'stock' },
+  { id: 'sec-frozen',  name: '冷凍',           warnDays: 120, collapsed: false, kind: 'stock' },
+  { id: 'sec-season',  name: '調味料・スパイス', warnDays: 365, collapsed: true,  kind: 'stock' },
+  { id: 'sec-treat',   name: '嗜好品',          warnDays: 90,  collapsed: true,  kind: 'stock' },
+  { id: 'sec-other',   name: 'その他',          warnDays: 30,  collapsed: true,  kind: 'stock' },
+  { id: 'sec-prep',    name: '作り置き',        warnDays: 3,   collapsed: false, kind: 'prep'  },
 ];
 
 function makeItem(name: string, sectionId: string, staple: boolean): Item {

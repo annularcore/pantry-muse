@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type { AppState } from './types';
+import { migrateState, CURRENT_SCHEMA_VERSION } from './migrate';
 import { DEFAULT_SECTIONS, DEFAULT_ITEMS, DEFAULT_MOODS, DEFAULT_TASTE_PROFILE } from './defaults';
 
 interface StateRecord {
@@ -23,16 +24,21 @@ const STATE_KEY = 'state-v1';
 export async function loadState(): Promise<AppState> {
   const rec = await db.appState.get(STATE_KEY);
   if (rec) {
-    const s = JSON.parse(rec.value) as AppState;
-    // マイグレーション: low フィールドが無い既存アイテムに追加
-    s.items = s.items.map(item =>
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (item as any).low === undefined ? { ...item, low: false } : item
-    );
+    const raw = JSON.parse(rec.value);
+    const s = migrateState(raw);
+    // 形式が変わったときは、変換前の生データを別キーに一度だけ退避しておく
+    if (raw.schemaVersion !== CURRENT_SCHEMA_VERSION) {
+      const backupKey = `backup-v${raw.schemaVersion ?? 1}`;
+      if (!(await db.appState.get(backupKey))) {
+        await db.appState.put({ key: backupKey, value: rec.value });
+      }
+      await db.appState.put({ key: STATE_KEY, value: JSON.stringify(s) });
+    }
     return s;
   }
 
   const initial: AppState = {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     sections: DEFAULT_SECTIONS,
     items: DEFAULT_ITEMS,
     moodOptions: DEFAULT_MOODS,

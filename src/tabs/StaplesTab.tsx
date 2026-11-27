@@ -35,8 +35,13 @@ function StapleRow({ item, section, onToggle }: { item: Item; section: Section |
 
 export default function StaplesTab({ sections, items, onToggleItem }: StaplesTabProps) {
   const staples = items.filter((x) => x.staple);
-  // 切れた(!on) または 残りわずか(on && low) → 要購入
-  const needed  = staples.filter((x) => !x.on || x.low).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+  const prepIds = new Set(sections.filter((s) => s.kind === 'prep').map((s) => s.id));
+  const byName = (a: Item, b: Item) => a.name.localeCompare(b.name, 'ja');
+  // 切れた(!on) または 残りわずか(on && low)
+  const short = staples.filter((x) => !x.on || x.low);
+  // 買うもの → 要購入 / 作り置き → そろそろ作る（買い物リストには出さない）
+  const needed = short.filter((x) => !prepIds.has(x.sectionId)).sort(byName);
+  const toCook = short.filter((x) => prepIds.has(x.sectionId)).sort(byName);
   // 在庫あり: on && !low のみ
   const inStock = staples.filter((x) => x.on && !x.low);
 
@@ -67,6 +72,21 @@ export default function StaplesTab({ sections, items, onToggleItem }: StaplesTab
             onToggle={onToggleItem}
           />
         ))
+      )}
+
+      {/* そろそろ作るグループ（作り置き） */}
+      {toCook.length > 0 && (
+        <>
+          <span style={{ ...label, marginTop: 8 }}>そろそろ作る</span>
+          {toCook.map((it) => (
+            <StapleRow
+              key={it.id}
+              item={it}
+              section={sections.find((s) => s.id === it.sectionId)}
+              onToggle={onToggleItem}
+            />
+          ))}
+        </>
       )}
 
       {/* 在庫ありグループ */}

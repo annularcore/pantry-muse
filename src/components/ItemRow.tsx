@@ -13,9 +13,11 @@ interface ItemRowProps {
   onSetAddedAt: (id: string, date: string) => void;
   onToggleKind: (id: string) => void;
   onRename: (id: string, name: string) => void;
+  allSections: Section[];
+  onMove: (id: string, sectionId: string) => void;
 }
 
-export default function ItemRow({ item, section, editMode, onToggle, onRemove, onSetAddedAt, onToggleKind, onRename }: ItemRowProps) {
+export default function ItemRow({ item, section, editMode, onToggle, onRemove, onSetAddedAt, onToggleKind, onRename, allSections, onMove }: ItemRowProps) {
   const [editingDate, setEditingDate] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(item.name);
@@ -40,6 +42,7 @@ export default function ItemRow({ item, section, editMode, onToggle, onRemove, o
       padding: '11px 0', borderBottom: '1px solid var(--line)',
       minHeight: 44,
     }}>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
       {/* 名前（編集モードでタップするとインライン編集） */}
       {editMode && editingName ? (
         <input
@@ -70,6 +73,26 @@ export default function ItemRow({ item, section, editMode, onToggle, onRemove, o
           {item.name}
         </span>
       )}
+
+      {/* 区分の移動（編集モード時のみ） */}
+      {editMode && (
+        <select
+          value={item.sectionId}
+          onChange={(e) => onMove(item.id, e.target.value)}
+          title="区分を移動"
+          style={{
+            fontSize: 11, color: 'var(--sub)', background: 'var(--bone)',
+            border: '1px solid var(--line)', borderRadius: 2,
+            padding: '4px 2px', alignSelf: 'flex-start', maxWidth: '100%', minHeight: 30,
+          }}
+        >
+          {allSections.map((s) => (
+            <option key={s.id} value={s.id}>{s.name}</option>
+          ))}
+        </select>
+      )}
+
+      </div>
 
       {/* 経過表示 / 日付入力（常時タップ可） */}
       {editingDate ? (

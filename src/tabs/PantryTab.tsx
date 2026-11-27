@@ -20,6 +20,8 @@ interface PantryTabProps {
   onSetAddedAt: (id: string, date: string) => void;
   onToggleKind: (id: string) => void;
   onRenameItem: (id: string, name: string) => void;
+  onMoveItem: (id: string, sectionId: string) => void;
+  onToggleSectionKind: (id: string) => void;
   onUpdateMoodOptions: (opts: string[]) => void;
   onRenameSection: (id: string, name: string) => void;
   onMoveSection: (id: string, dir: 'up' | 'down') => void;
@@ -47,7 +49,7 @@ export default function PantryTab({
   sections, items, moodOptions, settings, editMode,
   onToggleCollapse, onUpdateWarnDays, onRemoveSection, onAddSection,
   onAddItem, onToggleItem, onRemoveItem, onSetAddedAt, onToggleKind,
-  onRenameItem, onUpdateMoodOptions, onRenameSection, onMoveSection,
+  onRenameItem, onMoveItem, onToggleSectionKind, onUpdateMoodOptions, onRenameSection, onMoveSection,
   onExpandAll, onCollapseAll,
 }: PantryTabProps) {
   const [moods, setMoods] = useState<string[]>([]);
@@ -289,6 +291,9 @@ ${inventoryBlock}
               onToggleKind={onToggleKind}
               onRenameSection={onRenameSection}
               onRenameItem={onRenameItem}
+              allSections={sections}
+              onMoveItem={onMoveItem}
+              onToggleSectionKind={onToggleSectionKind}
               onMoveUp={() => onMoveSection(sec.id, 'up')}
               onMoveDown={() => onMoveSection(sec.id, 'down')}
             />
