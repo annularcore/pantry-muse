@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { Item, Section } from '../types';
-import { daysSince } from '../date';
+import type { Item, ItemWarn, Section } from '../types';
+import { isWarn } from '../warn';
 import ItemRow from './ItemRow';
 
 interface SectionBlockProps {
@@ -21,6 +21,7 @@ interface SectionBlockProps {
   onRenameItem: (id: string, name: string) => void;
   allSections: Section[];
   onMoveItem: (id: string, sectionId: string) => void;
+  onSetItemWarn: (id: string, w: ItemWarn | undefined) => void;
   onBuyMore: (id: string) => void;
   onUseOne: (id: string) => void;
   onToggleSectionKind: (id: string) => void;
@@ -33,7 +34,7 @@ export default function SectionBlock({
   editMode, isFirst, isLast,
   onToggleCollapse, onUpdateWarnDays, onRemoveSection,
   onAddItem, onToggleItem, onRemoveItem, onSetAddedAt, onToggleKind,
-  onRenameSection, onRenameItem, allSections, onMoveItem, onBuyMore, onUseOne, onToggleSectionKind, onMoveUp, onMoveDown,
+  onRenameSection, onRenameItem, allSections, onMoveItem, onSetItemWarn, onBuyMore, onUseOne, onToggleSectionKind, onMoveUp, onMoveDown,
 }: SectionBlockProps) {
   const [draftName, setDraftName] = useState('');
   const [editingWarn, setEditingWarn] = useState(false);
@@ -42,10 +43,7 @@ export default function SectionBlock({
   const [nameInput, setNameInput] = useState(section.name);
 
   // 折り畳み時の警告判定
-  const hasWarn = items.some((it) => {
-    const present = it.staple ? it.on : true;
-    return present && daysSince(it.addedAt) >= section.warnDays;
-  });
+  const hasWarn = items.some((it) => isWarn(it, section));
 
   const commitWarn = () => {
     const n = parseInt(warnInput, 10);
@@ -227,6 +225,7 @@ export default function SectionBlock({
               onRename={onRenameItem}
               allSections={allSections}
               onMove={onMoveItem}
+              onSetWarn={onSetItemWarn}
               onBuyMore={onBuyMore}
               onUseOne={onUseOne}
             />

@@ -7,6 +7,17 @@ interface LotButtonsProps {
   onUseOne: (id: string) => void;
 }
 
+/** 「警告しない」品目の印。黙って期限切れにならないよう、設定が見える形にしておく */
+export function NoWarnBadge({ item }: { item: Item }) {
+  if (item.warnDays !== 'none') return null;
+  return (
+    <span style={{
+      fontSize: 10.5, color: 'var(--sub)', marginLeft: 6, whiteSpace: 'nowrap',
+      border: '1px solid var(--line)', borderRadius: 2, padding: '0 4px',
+    }}>警告なし</span>
+  );
+}
+
 /** 名前の横に出す個数表示（2つ以上のときだけ） */
 export function LotBadge({ item }: { item: Item }) {
   const n = lotCount(item);

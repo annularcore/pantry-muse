@@ -2,7 +2,8 @@ import { useState } from 'react';
 import type { Item, Section } from '../types';
 import { daysSince, ageLabel } from '../date';
 import Toggle from '../components/Toggle';
-import LotButtons, { LotBadge } from '../components/LotButtons';
+import LotButtons, { LotBadge, NoWarnBadge } from '../components/LotButtons';
+import { isWarn } from '../warn';
 
 interface StaplesTabProps {
   sections: Section[];
@@ -19,7 +20,7 @@ interface LotHandlers {
 
 function StapleRow({ item, section, onToggle, lot }: { item: Item; section: Section | undefined; onToggle: (id: string) => void; lot: LotHandlers }) {
   const days = daysSince(item.addedAt);
-  const warn = item.on && section !== undefined && days >= section.warnDays;
+  const warn = section !== undefined && isWarn(item, section);
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: 10,
@@ -29,6 +30,7 @@ function StapleRow({ item, section, onToggle, lot }: { item: Item; section: Sect
       <span style={{ flex: 1, fontSize: 15, opacity: item.on ? 1 : 0.38 }}>
         {item.name}
         <LotBadge item={item} />
+        <NoWarnBadge item={item} />
       </span>
       <span style={{
         fontSize: 11.5, color: warn ? 'var(--warn)' : 'var(--sub)',

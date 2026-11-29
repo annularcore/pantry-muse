@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import type { Item, Section, AppSettings, SuggestKind, TokenUsage } from '../types';
+import type { Item, ItemWarn, Section, AppSettings, SuggestKind, TokenUsage } from '../types';
 import { daysSince } from '../date';
 import SectionBlock from '../components/SectionBlock';
 import { lotCount } from '../lots';
+import { expiryRatio } from '../warn';
 import RecipeResult from '../components/RecipeResult';
 
 interface PantryTabProps {
@@ -22,6 +23,7 @@ interface PantryTabProps {
   onToggleKind: (id: string) => void;
   onRenameItem: (id: string, name: string) => void;
   onMoveItem: (id: string, sectionId: string) => void;
+  onSetItemWarn: (id: string, w: ItemWarn | undefined) => void;
   onBuyMore: (id: string) => void;
   onUseOne: (id: string) => void;
   onToggleSectionKind: (id: string) => void;
@@ -36,11 +38,6 @@ function isPresent(it: Item): boolean {
   return it.staple ? it.on : true;
 }
 
-function expiryRatio(it: Item, sec: Section | undefined): number {
-  if (!isPresent(it)) return -1;
-  return daysSince(it.addedAt) / (sec?.warnDays || 30);
-}
-
 function sortItems(items: Item[]): Item[] {
   return [...items].sort((a, b) => {
     if (a.staple !== b.staple) return a.staple ? -1 : 1;
@@ -52,7 +49,7 @@ export default function PantryTab({
   sections, items, moodOptions, settings, editMode,
   onToggleCollapse, onUpdateWarnDays, onRemoveSection, onAddSection,
   onAddItem, onToggleItem, onRemoveItem, onSetAddedAt, onToggleKind,
-  onRenameItem, onBuyMore, onUseOne, onMoveItem, onToggleSectionKind, onUpdateMoodOptions, onRenameSection, onMoveSection,
+  onRenameItem, onBuyMore, onUseOne, onMoveItem, onSetItemWarn, onToggleSectionKind, onUpdateMoodOptions, onRenameSection, onMoveSection,
   onExpandAll, onCollapseAll,
 }: PantryTabProps) {
   const [moods, setMoods] = useState<string[]>([]);
@@ -344,6 +341,7 @@ ${inventoryBlock}
               onRenameItem={onRenameItem}
               allSections={sections}
               onMoveItem={onMoveItem}
+              onSetItemWarn={onSetItemWarn}
               onBuyMore={onBuyMore}
               onUseOne={onUseOne}
               onToggleSectionKind={onToggleSectionKind}

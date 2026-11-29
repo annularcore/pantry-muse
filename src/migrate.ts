@@ -2,7 +2,7 @@
 // 古い形式のデータを読んでも欠けた項目を補うだけで、既存の値は消さない。
 
 import type { AppState, Item, Section } from './types';
-import { DEFAULT_MOODS, DEFAULT_TASTE_PROFILE } from './defaults';
+import { DEFAULT_MOODS, DEFAULT_TASTE_PROFILE, today } from './defaults';
 
 export const CURRENT_SCHEMA_VERSION = 3;
 
@@ -19,13 +19,16 @@ function normalizeSection(raw: Loose): Section {
 }
 
 function normalizeItem(raw: Loose): Item {
-  const addedAt = typeof raw.addedAt === 'string' ? raw.addedAt : new Date().toISOString().slice(0, 10);
+  const addedAt = typeof raw.addedAt === 'string' ? raw.addedAt : today();
   const staple = Boolean(raw.staple);
   const on = raw.on === undefined ? true : Boolean(raw.on);
   // v3 以前のデータには lots がないので、今ある品目は登録日のロットを1つ持つ形にする
   const lots = Array.isArray(raw.lots)
     ? raw.lots.filter((d): d is string => typeof d === 'string').sort()
     : (staple && !on ? [] : [addedAt]);
+  // 品目ごとの警告設定（任意項目。なければ区分に従う）
+  const w = raw.warnDays;
+  const warnDays = w === 'none' ? 'none' : (typeof w === 'number' && w >= 1 ? Math.floor(w) : undefined);
   return {
     id: String(raw.id),
     name: String(raw.name ?? ''),
@@ -36,6 +39,7 @@ function normalizeItem(raw: Loose): Item {
     addedAt,
     lots,
     createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : Date.now(),
+    ...(warnDays !== undefined ? { warnDays } : {}),
   };
 }
 

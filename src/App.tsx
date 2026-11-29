@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import type { AppState, Item, Section, TabId } from './types';
+import type { AppState, Item, ItemWarn, Section, TabId } from './types';
 import { loadState, saveState } from './db';
 import { today, newItem } from './defaults';
 import { addLot, consumeLot, setOldestLotDate } from './lots';
@@ -173,6 +173,17 @@ export default function App() {
   const moveItem = (id: string, sectionId: string) =>
     update((s) => ({ ...s, items: s.items.map((x) => x.id === id ? { ...x, sectionId } : x) }));
 
+  // 品目ごとの警告設定。undefined で区分に従う状態に戻す
+  const setItemWarn = (id: string, w: ItemWarn | undefined) =>
+    update((s) => ({
+      ...s,
+      items: s.items.map((x) => {
+        if (x.id !== id) return x;
+        const { warnDays: _old, ...rest } = x;
+        return w === undefined ? rest : { ...rest, warnDays: w };
+      }),
+    }));
+
   const renameItem = (id: string, name: string) => {
     if (!name.trim()) return;
     update((s) => ({ ...s, items: s.items.map((x) => x.id === id ? { ...x, name: name.trim() } : x) }));
@@ -255,6 +266,7 @@ export default function App() {
             onBuyMore={buyMore}
             onUseOne={useOne}
             onMoveItem={moveItem}
+            onSetItemWarn={setItemWarn}
             onToggleSectionKind={toggleSectionKind}
             onUpdateMoodOptions={updateMoodOptions}
             onRenameSection={renameSection}

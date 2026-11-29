@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { AppSettings, AppState } from '../types';
-import { DEFAULT_TASTE_PROFILE } from '../defaults';
+import { DEFAULT_TASTE_PROFILE, today } from '../defaults';
 import { migrateState } from '../migrate';
+import { warnLabel } from '../warn';
 
 interface SettingsTabProps {
   settings: AppSettings;
@@ -65,7 +66,7 @@ export default function SettingsTab({ settings, state, onUpdateSettings, onImpor
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `pantry-muse-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `pantry-muse-backup-${today()}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -184,6 +185,8 @@ export default function SettingsTab({ settings, state, onUpdateSettings, onImpor
       </section>
 
       {/* エクスポート / インポート */}
+      <WarnOverrideList state={state} />
+
       <section style={sectionStyle}>
         <div style={labelStyle}>バックアップ</div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -260,3 +263,47 @@ const linkBtn: React.CSSProperties = {
   background: 'none', border: 'none', color: 'var(--sage)', cursor: 'pointer',
   fontSize: 12.5, textDecoration: 'underline', textUnderlineOffset: 3, padding: 0,
 };
+
+/** 品目ごとに警告を変えている品目の一覧（見直し用。変更は在庫タブの編集モードで行う） */
+function WarnOverrideList({ state }: { state: AppState }) {
+  const [open, setOpen] = useState(false);
+  const overridden = state.items.filter((i) => i.warnDays !== undefined);
+  const groups = [
+    { title: '警告しない', items: overridden.filter((i) => i.warnDays === 'none') },
+    { title: '日数を指定', items: overridden.filter((i) => typeof i.warnDays === 'number') },
+  ];
+  return (
+    <section style={sectionStyle}>
+      <div style={labelStyle}>品目ごとの警告</div>
+      <button onClick={() => setOpen((o) => !o)} style={linkBtn}>
+        {open ? '閉じる' : `一覧を見る（${overridden.length}品）`}
+      </button>
+      {open && (
+        <div style={{ marginTop: 10 }}>
+          {overridden.length === 0 && (
+            <p style={{ fontSize: 12.5, color: 'var(--sub)' }}>すべての品目が区分の日数に従っています。</p>
+          )}
+          {groups.filter((g) => g.items.length).map((g) => (
+            <div key={g.title} style={{ marginBottom: 12 }}>
+              <div style={{ fontSize: 12, color: 'var(--sub)', marginBottom: 4 }}>{g.title}（{g.items.length}）</div>
+              {g.items.map((i) => {
+                const sec = state.sections.find((s) => s.id === i.sectionId);
+                return (
+                  <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13.5, padding: '4px 0', borderBottom: '1px solid var(--line)' }}>
+                    <span>{i.name}</span>
+                    <span style={{ color: 'var(--sub)', fontSize: 12, whiteSpace: 'nowrap' }}>
+                      {warnLabel(i.warnDays, sec)}（区分 {sec?.warnDays ?? '—'}日）
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+          <p style={{ fontSize: 11.5, color: 'var(--sub)', marginTop: 6, lineHeight: 1.6 }}>
+            変更は在庫タブの編集モードで、各品目の「警告」から行えます。
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}

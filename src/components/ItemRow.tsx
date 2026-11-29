@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import type { Item, Section } from '../types';
+import type { Item, ItemWarn, Section } from '../types';
 import { today } from '../defaults';
 import { daysSince, ageLabel } from '../date';
 import Toggle from './Toggle';
-import LotButtons, { LotBadge } from './LotButtons';
+import LotButtons, { LotBadge, NoWarnBadge } from './LotButtons';
+import { isWarn, WARN_PRESETS, warnLabel } from '../warn';
 
 interface ItemRowProps {
   item: Item;
@@ -16,11 +17,12 @@ interface ItemRowProps {
   onRename: (id: string, name: string) => void;
   allSections: Section[];
   onMove: (id: string, sectionId: string) => void;
+  onSetWarn: (id: string, w: ItemWarn | undefined) => void;
   onBuyMore: (id: string) => void;
   onUseOne: (id: string) => void;
 }
 
-export default function ItemRow({ item, section, editMode, onToggle, onRemove, onSetAddedAt, onToggleKind, onRename, allSections, onMove, onBuyMore, onUseOne }: ItemRowProps) {
+export default function ItemRow({ item, section, editMode, onToggle, onRemove, onSetAddedAt, onToggleKind, onRename, allSections, onMove, onSetWarn, onBuyMore, onUseOne }: ItemRowProps) {
   const [editingDate, setEditingDate] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(item.name);
@@ -37,7 +39,7 @@ export default function ItemRow({ item, section, editMode, onToggle, onRemove, o
 
   const present = item.staple ? item.on : true;
   const days = daysSince(item.addedAt);
-  const warn = present && days >= section.warnDays;
+  const warn = isWarn(item, section);
 
   return (
     <div style={{
@@ -75,6 +77,7 @@ export default function ItemRow({ item, section, editMode, onToggle, onRemove, o
         >
           {item.name}
           <LotBadge item={item} />
+          <NoWarnBadge item={item} />
         </span>
       )}
 
@@ -92,6 +95,32 @@ export default function ItemRow({ item, section, editMode, onToggle, onRemove, o
         >
           {allSections.map((s) => (
             <option key={s.id} value={s.id}>{s.name}</option>
+          ))}
+        </select>
+      )}
+
+      {/* 品目ごとの警告（編集モード時のみ）。プリセット以外の値が入っていても消さずに表示する */}
+      {editMode && (
+        <select
+          value={item.warnDays === undefined ? '' : String(item.warnDays)}
+          onChange={(e) => {
+            const v = e.target.value;
+            onSetWarn(item.id, v === '' ? undefined : v === 'none' ? 'none' : Number(v));
+          }}
+          title="この品目の警告"
+          style={{
+            fontSize: 11, color: item.warnDays === undefined ? 'var(--sub)' : 'var(--ink)',
+            background: 'var(--bone)',
+            border: '1px solid var(--line)', borderRadius: 2,
+            padding: '4px 2px', alignSelf: 'flex-start', maxWidth: '100%', minHeight: 30,
+          }}
+        >
+          <option value="">警告：{warnLabel(undefined, section)}</option>
+          {typeof item.warnDays === 'number' && !WARN_PRESETS.some((p) => p.value === item.warnDays) && (
+            <option value={String(item.warnDays)}>警告：{item.warnDays}日</option>
+          )}
+          {WARN_PRESETS.map((p) => (
+            <option key={String(p.value)} value={String(p.value)}>警告：{p.label}</option>
           ))}
         </select>
       )}
