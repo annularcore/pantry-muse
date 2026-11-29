@@ -41,6 +41,7 @@ export async function loadState(): Promise<AppState> {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     sections: DEFAULT_SECTIONS,
     items: DEFAULT_ITEMS,
+    recipes: [],
     moodOptions: DEFAULT_MOODS,
     settings: { apiKey: '', tasteProfile: DEFAULT_TASTE_PROFILE },
   };

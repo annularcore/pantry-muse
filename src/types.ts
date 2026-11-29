@@ -29,16 +29,25 @@ export interface AppSettings {
   tasteProfile: string;
 }
 
+export interface Recipe {
+  id: string;
+  title: string;
+  body: string;      // 貼り付けた本文をそのまま持つ
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface AppState {
   schemaVersion: number;
   sections: Section[];
   items: Item[];
+  recipes: Recipe[];
   moodOptions: string[];
   settings: AppSettings;
 }
 
 export type SuggestKind = 'mood' | 'soon';
-export type TabId = 'pantry' | 'staples' | 'settings';
+export type TabId = 'pantry' | 'staples' | 'recipes' | 'settings';
 
 export interface TokenUsage {
   inputTokens: number;

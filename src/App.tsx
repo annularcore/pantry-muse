@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import type { AppState, Item, ItemWarn, Section, TabId } from './types';
+import type { AppState, Item, ItemWarn, Recipe, Section, TabId } from './types';
 import { loadState, saveState } from './db';
 import { today, newItem } from './defaults';
 import { addLot, consumeLot, setOldestLotDate } from './lots';
 import PantryTab from './tabs/PantryTab';
 import StaplesTab from './tabs/StaplesTab';
 import SettingsTab from './tabs/SettingsTab';
+import RecipesTab from './tabs/RecipesTab';
 
 type UndoAction =
   | { type: 'restore'; item: Item; message: string } // 変更前の品目をそのまま戻す
@@ -189,6 +190,18 @@ export default function App() {
     update((s) => ({ ...s, items: s.items.map((x) => x.id === id ? { ...x, name: name.trim() } : x) }));
   };
 
+  // ── レシピ ──
+  const saveRecipe = (r: Recipe) =>
+    update((s) => ({
+      ...s,
+      recipes: s.recipes.some((x) => x.id === r.id)
+        ? s.recipes.map((x) => (x.id === r.id ? r : x))
+        : [...s.recipes, r],
+    }));
+
+  const removeRecipe = (id: string) =>
+    update((s) => ({ ...s, recipes: s.recipes.filter((x) => x.id !== id) }));
+
   // ── その他 ──
   const updateMoodOptions = (opts: string[]) =>
     update((s) => ({ ...s, moodOptions: opts }));
@@ -210,6 +223,7 @@ export default function App() {
   const tabs: { id: TabId; label: string }[] = [
     { id: 'pantry',   label: '在庫' },
     { id: 'staples',  label: '定番' },
+    { id: 'recipes',  label: 'レシピ' },
     { id: 'settings', label: '設定' },
   ];
 
@@ -283,6 +297,9 @@ export default function App() {
             onBuyMore={buyMore}
             onUseOne={useOne}
           />
+        )}
+        {tab === 'recipes' && (
+          <RecipesTab recipes={state.recipes} onSave={saveRecipe} onRemove={removeRecipe} />
         )}
         {tab === 'settings' && (
           <SettingsTab

@@ -58,6 +58,7 @@ export default function SettingsTab({ settings, state, onUpdateSettings, onImpor
       schemaVersion: state.schemaVersion,
       sections: state.sections,
       items: state.items,
+      recipes: state.recipes,
       moodOptions: state.moodOptions,
       settings: { tasteProfile: state.settings.tasteProfile },
       exportedAt: new Date().toISOString(),
@@ -89,6 +90,8 @@ export default function SettingsTab({ settings, state, onUpdateSettings, onImpor
     const migrated = migrateState(d as Record<string, unknown>, settings.apiKey);
     migrated.settings.apiKey = settings.apiKey;
     if (!(d as { moodOptions?: unknown }).moodOptions) migrated.moodOptions = state.moodOptions;
+    // レシピを持たない古いバックアップを読んでも、今あるレシピは消さない
+    if (!Array.isArray((d as { recipes?: unknown }).recipes)) migrated.recipes = state.recipes;
     if (!(d as { settings?: { tasteProfile?: string } }).settings?.tasteProfile) {
       migrated.settings.tasteProfile = settings.tasteProfile;
     }

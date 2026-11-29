@@ -1,10 +1,10 @@
 // 保存データ・インポートデータを最新の形式にそろえる。
 // 古い形式のデータを読んでも欠けた項目を補うだけで、既存の値は消さない。
 
-import type { AppState, Item, Section } from './types';
+import type { AppState, Item, Recipe, Section } from './types';
 import { DEFAULT_MOODS, DEFAULT_TASTE_PROFILE, today } from './defaults';
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 type Loose = Record<string, unknown>;
 
@@ -43,10 +43,24 @@ function normalizeItem(raw: Loose): Item {
   };
 }
 
+function normalizeRecipe(raw: Loose): Recipe | null {
+  const body = typeof raw.body === 'string' ? raw.body : '';
+  if (!body.trim()) return null;
+  const now = Date.now();
+  return {
+    id: String(raw.id ?? 'rc-' + now.toString(36)),
+    title: String(raw.title ?? '').trim() || '無題のレシピ',
+    body,
+    createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : now,
+    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : now,
+  };
+}
+
 /**
  * 任意バージョンの状態を最新形式へ変換する。
  * - v1（schemaVersion なし）: low / kind を補い、作り置き区分がなければ1つ追加する
  * - v2: 品目に lots（買った日ごとの在庫）を補う
+ * - v3: recipes（お気に入りレシピ）を空で補う
  * apiKey は呼び出し側の値を優先するため fallbackApiKey で受け取る。
  */
 export function migrateState(raw: Loose, fallbackApiKey = ''): AppState {
@@ -54,6 +68,9 @@ export function migrateState(raw: Loose, fallbackApiKey = ''): AppState {
 
   const sections = (Array.isArray(raw.sections) ? raw.sections : []).map((s) => normalizeSection(s as Loose));
   const items = (Array.isArray(raw.items) ? raw.items : []).map((i) => normalizeItem(i as Loose));
+  const recipes = (Array.isArray(raw.recipes) ? raw.recipes : [])
+    .map((r) => normalizeRecipe(r as Loose))
+    .filter((r): r is Recipe => r !== null);
 
   if (version < 2 && !sections.some((s) => s.kind === 'prep')) {
     sections.push({ id: 'sec-prep', name: '作り置き', warnDays: 3, collapsed: false, kind: 'prep' });
@@ -75,6 +92,7 @@ export function migrateState(raw: Loose, fallbackApiKey = ''): AppState {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     sections,
     items,
+    recipes,
     moodOptions: Array.isArray(raw.moodOptions) ? raw.moodOptions.map(String) : DEFAULT_MOODS,
     settings: {
       apiKey: typeof settingsRaw.apiKey === 'string' && settingsRaw.apiKey ? settingsRaw.apiKey : fallbackApiKey,
