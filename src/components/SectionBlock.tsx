@@ -73,22 +73,6 @@ export default function SectionBlock({
         cursor: 'pointer', minHeight: 44,
       }} onClick={() => onToggleCollapse(section.id)}>
 
-        {/* 並び替えボタン（編集モード時） */}
-        {editMode && (
-          <div style={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
-            <button
-              onClick={(e) => { e.stopPropagation(); onMoveUp(); }}
-              disabled={isFirst}
-              style={arrowBtn(isFirst)}
-            >↑</button>
-            <button
-              onClick={(e) => { e.stopPropagation(); onMoveDown(); }}
-              disabled={isLast}
-              style={arrowBtn(isLast)}
-            >↓</button>
-          </div>
-        )}
-
         {/* 折り畳みキャレット */}
         <span style={{
           fontSize: 10, color: 'var(--sub)',
@@ -204,6 +188,22 @@ export default function SectionBlock({
           >
             ×
           </button>
+        )}
+
+        {/* 並び替えボタン（編集モード時・右端） */}
+        {editMode && (
+          <div style={{ display: 'flex', flexDirection: 'column', flexShrink: 0, marginLeft: 2 }}>
+            <button
+              onClick={(e) => { e.stopPropagation(); onMoveUp(); }}
+              disabled={isFirst}
+              style={arrowBtn(isFirst)}
+            >↑</button>
+            <button
+              onClick={(e) => { e.stopPropagation(); onMoveDown(); }}
+              disabled={isLast}
+              style={arrowBtn(isLast)}
+            >↓</button>
+          </div>
         )}
       </div>
 
