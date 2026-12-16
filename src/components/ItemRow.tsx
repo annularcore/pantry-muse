@@ -4,6 +4,7 @@ import { today } from '../defaults';
 import { daysSince, ageLabel } from '../date';
 import Toggle from './Toggle';
 import WarnBadge from './WarnBadge';
+import ItemName from './ItemName';
 import { isWarn, WARN_PRESETS, warnLabel } from '../warn';
 
 interface ItemRowProps {
@@ -139,10 +140,7 @@ export default function ItemRow({ item, section, editMode, onToggle, onRemove, o
       padding: '11px 0', borderBottom: '1px solid var(--line)',
       minHeight: 44,
     }}>
-      <span style={{ flex: 1, minWidth: 0, fontSize: 15, opacity: present ? 1 : 0.38, lineHeight: 1.3 }}>
-        {item.name}
-        <WarnBadge item={item} />
-      </span>
+      <ItemName item={item} dimmed={!present} />
 
       {editingDate ? (
         <input

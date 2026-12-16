@@ -100,6 +100,9 @@ export default function PantryTab({
     .sort((a, b) => b.ratio - a.ratio);
   const expiringCount = expiringItems.length;
 
+  // 1つでも開いていれば「すべて閉じる」、全部閉じていれば「すべて開く」
+  const anyOpen = sections.some((s) => !s.collapsed);
+
   const toggleMood = (m: string) =>
     setMoods((p) => p.includes(m) ? p.filter((x) => x !== m) : [...p, m]);
 
@@ -289,14 +292,20 @@ ${inventoryBlock}
           borderBottom: '1px solid var(--line)',
         }}>
           <span style={{ fontSize: 11, color: 'var(--sub)', letterSpacing: '.16em', flex: 1 }}>在庫</span>
+          <button onClick={anyOpen ? onCollapseAll : onExpandAll} style={subtleBtn}>
+            {anyOpen ? 'すべて閉じる' : 'すべて開く'}
+          </button>
           <button
             onClick={copyInventory}
-            style={{ ...subtleBtn, color: stockCopied ? 'var(--sage)' : subtleBtn.color }}
+            style={{
+              ...subtleBtn,
+              border: `1px solid ${stockCopied ? 'var(--sage)' : 'var(--line)'}`,
+              borderRadius: 2, padding: '5px 10px', minHeight: 34,
+              color: stockCopied ? 'var(--sage)' : 'var(--sub)',
+            }}
           >
             {stockCopied ? 'コピーしました' : '在庫をコピー'}
           </button>
-          <button onClick={onExpandAll} style={subtleBtn}>全展開</button>
-          <button onClick={onCollapseAll} style={subtleBtn}>全折畳</button>
         </div>
 
         {sections.map((sec, idx) => {
