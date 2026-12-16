@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Item, Section } from '../types';
 import { daysSince, ageLabel } from '../date';
 import Toggle from '../components/Toggle';
-import NoWarnBadge from '../components/NoWarnBadge';
+import WarnBadge from '../components/WarnBadge';
 import { isWarn } from '../warn';
 
 interface StaplesTabProps {
@@ -22,7 +22,7 @@ function StapleRow({ item, section, onToggle }: { item: Item; section: Section |
     }}>
       <span style={{ flex: 1, fontSize: 15, opacity: item.on ? 1 : 0.38 }}>
         {item.name}
-        <NoWarnBadge item={item} />
+        <WarnBadge item={item} />
       </span>
       <span style={{
         fontSize: 11.5, color: warn ? 'var(--warn)' : 'var(--sub)',

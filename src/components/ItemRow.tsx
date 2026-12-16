@@ -3,7 +3,7 @@ import type { Item, ItemWarn, Section } from '../types';
 import { today } from '../defaults';
 import { daysSince, ageLabel } from '../date';
 import Toggle from './Toggle';
-import NoWarnBadge from './NoWarnBadge';
+import WarnBadge from './WarnBadge';
 import { isWarn, WARN_PRESETS, warnLabel } from '../warn';
 
 interface ItemRowProps {
@@ -51,7 +51,7 @@ export default function ItemRow({ item, section, editMode, onToggle, onRemove, o
         >
           <span style={{ flex: 1, fontSize: 15 }}>
             {item.name}
-            <NoWarnBadge item={item} />
+            <WarnBadge item={item} />
             {!item.staple && <span style={{ fontSize: 11, color: 'var(--sub)', marginLeft: 6 }}>臨時</span>}
           </span>
           <span style={{
@@ -141,7 +141,7 @@ export default function ItemRow({ item, section, editMode, onToggle, onRemove, o
     }}>
       <span style={{ flex: 1, minWidth: 0, fontSize: 15, opacity: present ? 1 : 0.38, lineHeight: 1.3 }}>
         {item.name}
-        <NoWarnBadge item={item} />
+        <WarnBadge item={item} />
       </span>
 
       {editingDate ? (
