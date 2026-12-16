@@ -2,23 +2,16 @@ import { useState } from 'react';
 import type { Item, Section } from '../types';
 import { daysSince, ageLabel } from '../date';
 import Toggle from '../components/Toggle';
-import LotButtons, { LotBadge, NoWarnBadge } from '../components/LotButtons';
+import NoWarnBadge from '../components/NoWarnBadge';
 import { isWarn } from '../warn';
 
 interface StaplesTabProps {
   sections: Section[];
   items: Item[];
   onToggleItem: (id: string) => void;
-  onBuyMore: (id: string) => void;
-  onUseOne: (id: string) => void;
 }
 
-interface LotHandlers {
-  onBuyMore: (id: string) => void;
-  onUseOne: (id: string) => void;
-}
-
-function StapleRow({ item, section, onToggle, lot }: { item: Item; section: Section | undefined; onToggle: (id: string) => void; lot: LotHandlers }) {
+function StapleRow({ item, section, onToggle }: { item: Item; section: Section | undefined; onToggle: (id: string) => void }) {
   const days = daysSince(item.addedAt);
   const warn = section !== undefined && isWarn(item, section);
   return (
@@ -29,7 +22,6 @@ function StapleRow({ item, section, onToggle, lot }: { item: Item; section: Sect
     }}>
       <span style={{ flex: 1, fontSize: 15, opacity: item.on ? 1 : 0.38 }}>
         {item.name}
-        <LotBadge item={item} />
         <NoWarnBadge item={item} />
       </span>
       <span style={{
@@ -40,14 +32,12 @@ function StapleRow({ item, section, onToggle, lot }: { item: Item; section: Sect
           ? `${warn ? '⚠ ' : ''}${ageLabel(days)}${item.low ? ' · 残りわずか' : ''}`
           : '—'}
       </span>
-      <LotButtons item={item} onBuyMore={lot.onBuyMore} onUseOne={lot.onUseOne} />
       <Toggle on={item.on} low={item.low} onClick={() => onToggle(item.id)} />
     </div>
   );
 }
 
-export default function StaplesTab({ sections, items, onToggleItem, onBuyMore, onUseOne }: StaplesTabProps) {
-  const lot: LotHandlers = { onBuyMore, onUseOne };
+export default function StaplesTab({ sections, items, onToggleItem }: StaplesTabProps) {
   const staples = items.filter((x) => x.staple);
   const prepIds = new Set(sections.filter((s) => s.kind === 'prep').map((s) => s.id));
   const byName = (a: Item, b: Item) => a.name.localeCompare(b.name, 'ja');
@@ -78,7 +68,7 @@ export default function StaplesTab({ sections, items, onToggleItem, onBuyMore, o
         {neededBySection.map(({ section, items: secItems }) => (
           <SubGroup key={section.id} name={section.name}>
             {secItems.map((it) => (
-              <StapleRow key={it.id} item={it} section={section} onToggle={onToggleItem} lot={lot} />
+              <StapleRow key={it.id} item={it} section={section} onToggle={onToggleItem} />
             ))}
           </SubGroup>
         ))}
@@ -93,7 +83,6 @@ export default function StaplesTab({ sections, items, onToggleItem, onBuyMore, o
               item={it}
               section={sections.find((s) => s.id === it.sectionId)}
               onToggle={onToggleItem}
-              lot={lot}
             />
           ))}
           </div>
@@ -107,7 +96,7 @@ export default function StaplesTab({ sections, items, onToggleItem, onBuyMore, o
         {inStockBySection.map(({ section, items: secItems }) => (
           <SubGroup key={section.id} name={section.name}>
             {secItems.map((it) => (
-              <StapleRow key={it.id} item={it} section={section} onToggle={onToggleItem} lot={lot} />
+              <StapleRow key={it.id} item={it} section={section} onToggle={onToggleItem} />
             ))}
           </SubGroup>
         ))}

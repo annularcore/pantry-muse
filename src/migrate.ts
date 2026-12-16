@@ -4,7 +4,7 @@
 import type { AppState, Item, Recipe, Section } from './types';
 import { DEFAULT_MOODS, DEFAULT_TASTE_PROFILE, today } from './defaults';
 
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 5;
 
 type Loose = Record<string, unknown>;
 
@@ -19,13 +19,13 @@ function normalizeSection(raw: Loose): Section {
 }
 
 function normalizeItem(raw: Loose): Item {
-  const addedAt = typeof raw.addedAt === 'string' ? raw.addedAt : today();
+  // v4 以前のデータには lots（買った日ごとの在庫）があったが廃止。
+  // addedAt は一番古いロットに同期していたので、そのまま登録日として引き継ぐ。
+  const addedAt = typeof raw.addedAt === 'string'
+    ? raw.addedAt
+    : (Array.isArray(raw.lots) && typeof raw.lots[0] === 'string' ? raw.lots[0] : today());
   const staple = Boolean(raw.staple);
   const on = raw.on === undefined ? true : Boolean(raw.on);
-  // v3 以前のデータには lots がないので、今ある品目は登録日のロットを1つ持つ形にする
-  const lots = Array.isArray(raw.lots)
-    ? raw.lots.filter((d): d is string => typeof d === 'string').sort()
-    : (staple && !on ? [] : [addedAt]);
   // 品目ごとの警告設定（任意項目。なければ区分に従う）
   const w = raw.warnDays;
   const warnDays = w === 'none' ? 'none' : (typeof w === 'number' && w >= 1 ? Math.floor(w) : undefined);
@@ -37,7 +37,6 @@ function normalizeItem(raw: Loose): Item {
     on,
     low: Boolean(raw.low),
     addedAt,
-    lots,
     createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : Date.now(),
     ...(warnDays !== undefined ? { warnDays } : {}),
   };
@@ -59,8 +58,8 @@ function normalizeRecipe(raw: Loose): Recipe | null {
 /**
  * 任意バージョンの状態を最新形式へ変換する。
  * - v1（schemaVersion なし）: low / kind を補い、作り置き区分がなければ1つ追加する
- * - v2: 品目に lots（買った日ごとの在庫）を補う
  * - v3: recipes（お気に入りレシピ）を空で補う
+ * - v5: lots（買った日ごとの在庫）を廃止。addedAt を登録日として残す
  * apiKey は呼び出し側の値を優先するため fallbackApiKey で受け取る。
  */
 export function migrateState(raw: Loose, fallbackApiKey = ''): AppState {

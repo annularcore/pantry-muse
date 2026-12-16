@@ -15,8 +15,7 @@ export interface Item {
   staple: boolean;
   on: boolean;
   low: boolean;      // 残りわずか（on=trueのまま要購入リストに出す）
-  addedAt: string;   // YYYY-MM-DD。一番古いロットの購入日（手動編集可）
-  lots: string[];    // 買った日ごとの在庫（YYYY-MM-DD 昇順）。定番で切らしていれば空
+  addedAt: string;   // YYYY-MM-DD。登録日／購入日（手動編集可、経過日数の起点）
   createdAt: number; // Date.now()。ソート安定化用（編集不可）
   warnDays?: ItemWarn; // 品目ごとの警告日数。なければ区分の日数に従う
 }

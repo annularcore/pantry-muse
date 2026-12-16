@@ -5,7 +5,6 @@
 
 import type { Item, Section } from './types';
 import { daysSince } from './date';
-import { lotCount } from './lots';
 import { effectiveWarnDays } from './warn';
 
 function isPresent(it: Item): boolean {
@@ -30,7 +29,7 @@ export type ExpiryState =
   | { kind: 'ok' }
   | { kind: 'none' }; // 警告しない／在庫なし
 
-/** 一番古いロット（addedAt）で期限の状態を判定する */
+/** addedAt（登録日）で期限の状態を判定する */
 export function expiryState(it: Item, sec: Section | undefined): ExpiryState {
   if (!isPresent(it)) return { kind: 'none' };
   const limit = effectiveWarnDays(it, sec);
@@ -40,16 +39,6 @@ export function expiryState(it: Item, sec: Section | undefined): ExpiryState {
   if (left <= 0) return { kind: 'over', days, limit, overBy: -left };
   if (left <= nearThreshold(limit)) return { kind: 'near', days, limit, left };
   return { kind: 'ok' };
-}
-
-function countSuffix(it: Item): string {
-  const n = lotCount(it);
-  return n > 1 ? `×${n}` : '';
-}
-
-/** 複数ロットのとき「古い方」の話だと分かるようにする */
-function lotNote(it: Item): string {
-  return lotCount(it) > 1 ? '・古い1個' : '';
 }
 
 export function buildInventoryText(sections: Section[], items: Item[], now = new Date()): string {
@@ -68,7 +57,7 @@ export function buildInventoryText(sections: Section[], items: Item[], now = new
     .map(({ it, st }) => {
       const s = st as Extract<ExpiryState, { kind: 'over' }>;
       const tail = s.overBy === 0 ? '今日が目安日' : `目安を${s.overBy}日超過`;
-      return `${it.name}${countSuffix(it)}（購入${s.days}日前・目安${s.limit}日、${tail}${lotNote(it)}）`;
+      return `${it.name}（購入${s.days}日前・目安${s.limit}日、${tail}）`;
     });
 
   const near = withState
@@ -80,7 +69,7 @@ export function buildInventoryText(sections: Section[], items: Item[], now = new
     })
     .map(({ it, st }) => {
       const s = st as Extract<ExpiryState, { kind: 'near' }>;
-      return `${it.name}${countSuffix(it)}（購入${s.days}日前・目安${s.limit}日、あと${s.left}日${lotNote(it)}）`;
+      return `${it.name}（購入${s.days}日前・目安${s.limit}日、あと${s.left}日）`;
     });
 
   const low = sortItems(present.filter((it) => it.staple && it.low)).map((it) => it.name);
@@ -96,7 +85,7 @@ export function buildInventoryText(sections: Section[], items: Item[], now = new
         const st = expiryState(x, sec);
         const mark = st.kind === 'over' ? '⚠' : st.kind === 'near' ? '△' : '';
         const lowMark = x.staple && x.low ? '（残りわずか）' : '';
-        return `${mark}${x.name}${countSuffix(x)}${lowMark}`;
+        return `${mark}${x.name}${lowMark}`;
       });
       return names.length ? `【${sec.name}】${names.join('、')}` : null;
     })
@@ -111,6 +100,6 @@ export function buildInventoryText(sections: Section[], items: Item[], now = new
   out.push('■ 在庫');
   out.push(...(stockLines.length ? (stockLines as string[]) : ['（在庫なし）']));
   out.push('');
-  out.push('※期限は購入日から数えた目安日数で、実際の賞味期限ではない。「警告しない」設定の品目（調味料など長期保存品）は期限判定の対象外。×2 などは同じ品目の個数で、期限は一番古い1個で判定している。');
+  out.push('※期限は購入日から数えた目安日数で、実際の賞味期限ではない。「警告しない」設定の品目（調味料など長期保存品）は期限判定の対象外。');
   return out.join('\n');
 }

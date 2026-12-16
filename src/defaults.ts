@@ -20,7 +20,6 @@ function makeItem(name: string, sectionId: string, staple: boolean): Item {
     on: true,
     low: false,
     addedAt: today(),
-    lots: [today()],
     createdAt: Date.now(),
   };
 }

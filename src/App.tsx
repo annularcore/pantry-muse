@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import type { AppState, Item, ItemWarn, Recipe, Section, TabId } from './types';
 import { loadState, saveState } from './db';
 import { today, newItem } from './defaults';
-import { addLot, consumeLot, setOldestLotDate } from './lots';
 import PantryTab from './tabs/PantryTab';
 import StaplesTab from './tabs/StaplesTab';
 import SettingsTab from './tabs/SettingsTab';
@@ -127,8 +126,8 @@ export default function App() {
       items: s.items.map((x) => {
         if (x.id !== id) return x;
         if (x.on && !x.low) return { ...x, low: true };            // あり→残りわずか
-        if (x.on && x.low)  return { ...x, on: false, low: false, lots: [] }; // 残りわずか→切れた
-        return { ...x, on: true, low: false, addedAt: today(), lots: [today()] }; // 切れた→あり
+        if (x.on && x.low)  return { ...x, on: false, low: false }; // 残りわずか→切れた
+        return { ...x, on: true, low: false, addedAt: today() };   // 切れた→あり（今日の日付に）
       }),
     }));
   };
@@ -141,25 +140,7 @@ export default function App() {
   };
 
   const setAddedAt = (id: string, date: string) =>
-    update((s) => ({ ...s, items: s.items.map((x) => x.id === id ? setOldestLotDate(x, date) : x) }));
-
-  // 買い足し：購入日つきの在庫を1つ足す
-  const buyMore = (id: string) =>
-    update((s) => ({ ...s, items: s.items.map((x) => x.id === id ? addLot(x) : x) }));
-
-  // 1つ使い切った：一番古い在庫を消す
-  const useOne = (id: string) => {
-    const item = state.items.find((x) => x.id === id);
-    if (!item) return;
-    const next = consumeLot(item);
-    if (next === null) {
-      scheduleUndo({ type: 'remove', item });
-      update((s) => ({ ...s, items: s.items.filter((x) => x.id !== id) }));
-      return;
-    }
-    scheduleUndo({ type: 'restore', item, message: `「${item.name}」を1つ使い切りました` });
-    update((s) => ({ ...s, items: s.items.map((x) => x.id === id ? next : x) }));
-  };
+    update((s) => ({ ...s, items: s.items.map((x) => x.id === id ? { ...x, addedAt: date } : x) }));
 
   const toggleKind = (id: string) =>
     update((s) => ({
@@ -167,7 +148,7 @@ export default function App() {
       items: s.items.map((x) => {
         if (x.id !== id) return x;
         if (x.staple) return { ...x, staple: false };
-        return { ...x, staple: true, on: true, low: false, lots: x.lots.length ? x.lots : [today()] };
+        return { ...x, staple: true, on: true, low: false };
       }),
     }));
 
@@ -180,8 +161,12 @@ export default function App() {
       ...s,
       items: s.items.map((x) => {
         if (x.id !== id) return x;
-        const { warnDays: _old, ...rest } = x;
-        return w === undefined ? rest : { ...rest, warnDays: w };
+        if (w === undefined) {
+          const copy = { ...x };
+          delete copy.warnDays; // 区分に従う状態へ戻す
+          return copy;
+        }
+        return { ...x, warnDays: w };
       }),
     }));
 
@@ -277,8 +262,6 @@ export default function App() {
             onSetAddedAt={setAddedAt}
             onToggleKind={toggleKind}
             onRenameItem={renameItem}
-            onBuyMore={buyMore}
-            onUseOne={useOne}
             onMoveItem={moveItem}
             onSetItemWarn={setItemWarn}
             onToggleSectionKind={toggleSectionKind}
@@ -294,8 +277,6 @@ export default function App() {
             sections={state.sections}
             items={state.items}
             onToggleItem={toggleItem}
-            onBuyMore={buyMore}
-            onUseOne={useOne}
           />
         )}
         {tab === 'recipes' && (
