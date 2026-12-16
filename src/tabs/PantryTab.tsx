@@ -2,9 +2,9 @@ import { useState } from 'react';
 import type { Item, ItemWarn, Section, AppSettings, SuggestKind, TokenUsage } from '../types';
 import { daysSince } from '../date';
 import SectionBlock from '../components/SectionBlock';
-import { lotCount } from '../lots';
 import { expiryRatio } from '../warn';
 import RecipeResult from '../components/RecipeResult';
+import { buildInventoryText } from '../inventoryText';
 
 interface PantryTabProps {
   sections: Section[];
@@ -67,26 +67,8 @@ export default function PantryTab({
   const [warningOpen, setWarningOpen] = useState(false);
   const [stockCopied, setStockCopied] = useState(false);
 
-  // 在庫だけをテキストで書き出す（切らしている定番は含めない）
-  const buildInventoryText = (): string => {
-    const lines = sections
-      .map((sec) => {
-        const names = sortItems(items.filter((x) => x.sectionId === sec.id && isPresent(x)))
-          .map((x) => {
-            const n = lotCount(x);
-            const count = n > 1 ? `×${n}` : '';
-            return x.staple && x.low ? `${x.name}${count}（残りわずか）` : `${x.name}${count}`;
-          });
-        return names.length ? `【${sec.name}】${names.join('、')}` : null;
-      })
-      .filter(Boolean);
-    const d = new Date();
-    const date = `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
-    return `在庫一覧（${date}時点）\n` + (lines.join('\n') || '（在庫なし）');
-  };
-
   const copyInventory = async () => {
-    const text = buildInventoryText();
+    const text = buildInventoryText(sections, items);
     let ok: boolean;
     try {
       await navigator.clipboard.writeText(text);
